@@ -50,9 +50,9 @@ describe('latest configuration factories', () => {
     const groups = buildSubscriptionGroups();
     const groupNames = new Set(groups.map(group => group.name));
 
-    expect(Object.keys(providers)).toHaveLength(19);
-    expect(groups).toHaveLength(23);
-    expect(rules).toHaveLength(40);
+    expect(Object.keys(providers)).toHaveLength(20);
+    expect(groups).toHaveLength(25);
+    expect(rules).toHaveLength(43);
     for (const rule of rules) {
       const match = rule.match(/^RULE-SET,([^,]+),/);
       if (match) expect(providers).toHaveProperty(match[1]);
@@ -78,11 +78,18 @@ describe('latest configuration factories', () => {
       'DIRECT'
     ]);
     const manualNames = ['🇺🇲 美国节点', '🇯🇵 日本节点', '🇸🇬 新加坡节点', '🇨🇳 台湾节点', '🇭🇰 香港节点', '🇰🇷 韩国节点'];
+    const autoNoHkNames = ['♻️ 美国自动', '♻️ 日本自动', '♻️ 新加坡自动', '♻️ 台湾自动', '♻️ 韩国自动'];
     const automaticIndex = groups.findIndex(group => group.name === '♻️ 自动选择');
     expect(groups.slice(automaticIndex - manualNames.length, automaticIndex).map(group => group.name)).toEqual(manualNames);
-    expect(automaticIndex).toBe(16);
-    expect(groups.findIndex(group => group.name === 'Linux DO')).toBeLessThan(groups.findIndex(group => group.name === 'Netflix'));
+    expect(automaticIndex).toBe(18);
+    expect(groups.slice(2, 9).map(group => group.name)).toEqual([
+      'Google', 'Linux DO', 'DeepSeek', 'AI服务', '微软服务', '苹果服务', 'Netflix'
+    ]);
     const group = name => groups.find(item => item.name === name);
+    expect(group('Google')).toMatchObject({
+      type: 'select', proxies: ['🚀 默认代理', ...manualNames, '🌐 全部节点', ...autoNoHkNames, 'DIRECT']
+    });
+    expect(group('DeepSeek')).toMatchObject({ type: 'select', proxies: ['DIRECT', '🚀 默认代理'] });
     expect(group('♻️ 自动选择')).toMatchObject({
       type: 'url-test',
       url: 'https://www.gstatic.com/generate_204',
@@ -92,10 +99,20 @@ describe('latest configuration factories', () => {
       'include-all-proxies': true
     });
     expect(group('♻️ 自动选择')['exclude-filter']).toContain('10x|6x');
-    expect(group('Linux DO').proxies).toEqual(['🚀 默认代理', ...manualNames, '🌐 全部节点', 'DIRECT']);
+    expect(group('Linux DO').proxies).toEqual(['🚀 默认代理', ...manualNames, '🌐 全部节点', ...autoNoHkNames, 'DIRECT']);
     expect(group('微软服务').proxies.slice(-7)).toEqual([...manualNames, '🌐 全部节点']);
     expect(group('苹果服务').proxies.slice(-7)).toEqual([...manualNames, '🌐 全部节点']);
     expect(Object.values(providers).every(provider => provider.proxy === '♻️ 自动选择')).toBe(true);
+    expect(providers.google_domain).toEqual({
+      type: 'http', interval: 86400, behavior: 'domain', format: 'mrs', proxy: '♻️ 自动选择',
+      url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs',
+      path: './ruleset/google_domain.mrs'
+    });
+    expect(buildRules('节点选择').slice(0, 3)).toEqual([
+      'RULE-SET,google_domain,Google',
+      'RULE-SET,google_ip,Google,no-resolve',
+      'DOMAIN-SUFFIX,deepseek.com,DeepSeek'
+    ]);
     expect(buildRules('节点选择').at(-1)).toBe('MATCH,节点选择');
     expect(Object.values(buildRuleProviders('节点选择')).every(provider => provider.proxy === '♻️ 自动选择')).toBe(true);
     expect(providers['geolocation-!cn']).toMatchObject({
@@ -107,7 +124,7 @@ describe('latest configuration factories', () => {
 
   it('preserves the fixture rule sequence, including domain-before-IP fallback order', () => {
     expect(buildRules()).toEqual(latestConfig.rules);
-    expect(buildRules()).toHaveLength(40);
+    expect(buildRules()).toHaveLength(43);
     const githubRules = buildRules().filter(rule => rule.includes('github'));
     expect(githubRules).toEqual([
       'DOMAIN-SUFFIX,github.com,🚀 默认代理',
@@ -121,7 +138,17 @@ describe('latest configuration factories', () => {
     ]);
     expect(buildRules().indexOf('DOMAIN-SUFFIX,github.com,🚀 默认代理'))
       .toBeLessThan(buildRules().indexOf('RULE-SET,cn_domain,DIRECT'));
-    expect(buildRules().slice(0, 3)).toEqual([
+    const googleApiRules = buildRules().filter(rule => /googleapis?\.cn/.test(rule));
+    expect(googleApiRules).toEqual([
+      'DOMAIN-SUFFIX,googleapis.cn,Google'
+    ]);
+    for (const rule of googleApiRules) {
+      expect(buildRules().indexOf(rule)).toBeLessThan(buildRules().indexOf('RULE-SET,cn_domain,DIRECT'));
+    }
+    expect(buildRules().slice(0, 6)).toEqual([
+      'RULE-SET,google_domain,Google',
+      'RULE-SET,google_ip,Google,no-resolve',
+      'DOMAIN-SUFFIX,deepseek.com,DeepSeek',
       'RULE-SET,private_domain,DIRECT',
       'RULE-SET,private_ip,DIRECT,no-resolve',
       'DOMAIN-SUFFIX,yfjc.xyz,DIRECT'

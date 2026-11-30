@@ -45,10 +45,15 @@ export function expectAuthorizedRules(expect, config, defaultProxy) {
   expect(config.dns.nameserver).toEqual(['https://8.8.8.8/dns-query', 'https://1.1.1.1/dns-query']);
   expect(config.rules).not.toContain('IP-CIDR6,::/0,DIRECT,no-resolve');
   expect(config.rules.some(rule => rule.startsWith('IP-CIDR6,::/0,'))).toBe(false);
-  // This configuration update replaces the old rule lists with the supplied YAML.
-  // Private CIDRs now come from private_ip; cn_ip remains a resolving fallback.
-  expect(config.rules).toHaveLength(40);
-  expect(config.rules.slice(0, 2)).toEqual(['RULE-SET,private_domain,DIRECT', 'RULE-SET,private_ip,DIRECT,no-resolve']);
+  // Google policies take precedence; domain rules still precede resolving IP fallbacks.
+  expect(config.rules).toHaveLength(43);
+  expect(config.rules.slice(0, 5)).toEqual([
+    'RULE-SET,google_domain,Google',
+    'RULE-SET,google_ip,Google,no-resolve',
+    'DOMAIN-SUFFIX,deepseek.com,DeepSeek',
+    'RULE-SET,private_domain,DIRECT',
+    'RULE-SET,private_ip,DIRECT,no-resolve'
+  ]);
   const firstResolvingIp = config.rules.indexOf('RULE-SET,cn_ip,DIRECT');
   expect(firstResolvingIp).toBe(config.rules.length - 2);
   for (const rule of ['RULE-SET,cn_domain,DIRECT', 'DOMAIN-SUFFIX,cn,DIRECT', ...['leaflow.net', 'cloudflare.com', 'cdn.jsdmirror.com', 'cdn.jsdelivr.net'].map(domain => `DOMAIN-SUFFIX,${domain},${defaultProxy}`)]) {
@@ -62,7 +67,12 @@ export function expectAuthorizedRules(expect, config, defaultProxy) {
      expect(index).toBeGreaterThanOrEqual(0);
      expect(index).toBeLessThan(firstResolvingIp);
    }
-   expect(config.rules).toContain('IP-CIDR,17.0.0.0/8,苹果服务,no-resolve');
+  const cnDomainRule = config.rules.indexOf('RULE-SET,cn_domain,DIRECT');
+  const googleApisIndex = config.rules.indexOf('DOMAIN-SUFFIX,googleapis.cn,Google');
+  expect(googleApisIndex).toBeGreaterThanOrEqual(0);
+  expect(googleApisIndex).toBeLessThan(cnDomainRule);
+  expect(config.rules).not.toContain('DOMAIN,services.googleapi.cn,Google');
+  expect(config.rules).toContain('IP-CIDR,17.0.0.0/8,苹果服务,no-resolve');
   expect(config.rules).toContain('RULE-SET,advertising_ads,REJECT');
   for (const [provider, policy] of [['ai', 'AI服务'], ['netflix_domain', 'Netflix'], ['tiktok_domain', 'TikTok'], ['spotify_domain', 'Spotify'], ['paypal_domain', 'PayPal']]) {
     expect(config.rules).toContain(`RULE-SET,${provider},${policy}`);

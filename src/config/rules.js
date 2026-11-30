@@ -1,6 +1,10 @@
-// Keep domain rules ahead of resolving IP fallbacks, in source order.
+// Google sets are first-match policies; keep them ahead of every other ruleset.
+// The remaining domain rules precede resolving IP fallbacks, in source order.
 export function buildRules(defaultProxy = '🚀 默认代理') {
 	return [
+		"RULE-SET,google_domain,Google",
+		"RULE-SET,google_ip,Google,no-resolve",
+		"DOMAIN-SUFFIX,deepseek.com,DeepSeek",
 		"RULE-SET,private_domain,DIRECT",
 		"RULE-SET,private_ip,DIRECT,no-resolve",
 		"DOMAIN-SUFFIX,yfjc.xyz,DIRECT",
@@ -33,11 +37,12 @@ export function buildRules(defaultProxy = '🚀 默认代理') {
 		"RULE-SET,apple_cn_domain,苹果服务",
 		`RULE-SET,gfw_domain,${defaultProxy}`,
 		`RULE-SET,geolocation-!cn,${defaultProxy}`,
+		// Google Play API hosts under .cn must bypass the broad cn_domain DIRECT suffix.
+		`DOMAIN-SUFFIX,googleapis.cn,Google`,
 		"RULE-SET,cn_domain,DIRECT",
 		"DOMAIN-SUFFIX,cn,DIRECT",
 		"RULE-SET,netflix_ip,Netflix,no-resolve",
 		`RULE-SET,telegram_ip,${defaultProxy},no-resolve`,
-		`RULE-SET,google_ip,${defaultProxy},no-resolve`,
 		"IP-CIDR,17.0.0.0/8,苹果服务,no-resolve",
 		"RULE-SET,cn_ip,DIRECT",
 		`MATCH,${defaultProxy}`

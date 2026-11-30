@@ -142,7 +142,7 @@ describe('Docker Node.js runtime adapter', () => {
 		const clashConfig = parseYaml(await clashRes.text());
 		assert.equal(clashConfig.proxies.length, 1);
 		assert.equal(clashConfig.rules.at(-1), 'MATCH,🚀 默认代理');
-		assert.equal(clashConfig['proxy-groups'].length, 23);
+		assert.equal(clashConfig['proxy-groups'].length, 25);
 
 		const singboxRes = await fetch(`${instance.baseUrl}/clash/proxies/${collectionId}?target=singbox`);
 		assert.equal(singboxRes.status, 200);

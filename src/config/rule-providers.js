@@ -154,6 +154,15 @@ export function buildRuleProviders() {
 			"url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs",
 			"path": "./ruleset/cn_ip.mrs"
 		},
+		"google_domain": {
+			"type": "http",
+			"interval": 86400,
+			"behavior": "domain",
+			"format": "mrs",
+			"proxy": "♻️ 自动选择",
+			"url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs",
+			"path": "./ruleset/google_domain.mrs"
+		},
 		"google_ip": {
 			"type": "http",
 			"interval": 86400,

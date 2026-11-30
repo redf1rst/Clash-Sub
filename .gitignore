@@ -165,6 +165,11 @@ dist
 .env*
 !.env.example
 data/
+*.sqlite
+*.sqlite-*
+*.pem
+*.crt
+*.key
 .vscode/settings.json
 .claude/
 proxy_format_check.md
@@ -172,7 +177,9 @@ proxy_analysis_process.md
 *.yaml
 anytls_link_format.md
 CLAUDE.md
-MEMORY.md
-preferences.md
-skill-routing.md
-workflows.md
+
+# 忽略指定目录
+.agents/
+
+#忽略指定文件
+AGENTS.md

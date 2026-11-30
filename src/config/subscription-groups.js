@@ -30,6 +30,52 @@ export function buildSubscriptionGroups() {
 			"include-all-proxies": true
 		},
 		{
+			"name": "Google",
+			"type": "select",
+			"proxies": [
+				"🚀 默认代理",
+				"🇺🇲 美国节点",
+				"🇯🇵 日本节点",
+				"🇸🇬 新加坡节点",
+				"🇨🇳 台湾节点",
+				"🇭🇰 香港节点",
+				"🇰🇷 韩国节点",
+				"🌐 全部节点",
+				"♻️ 美国自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
+				"DIRECT"
+			]
+		},
+		{
+			"name": "Linux DO",
+			"icon": "https://github.com/redf1rst/clash-sub/blob/main/img/linux-do.png?raw=true",
+			"type": "select",
+			"proxies": [
+				"🚀 默认代理",
+				"🇺🇲 美国节点",
+				"🇯🇵 日本节点",
+				"🇸🇬 新加坡节点",
+				"🇨🇳 台湾节点",
+				"🇭🇰 香港节点",
+				"🇰🇷 韩国节点",
+				"🌐 全部节点",
+				"♻️ 美国自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
+				"DIRECT"
+			]
+		},
+		{
+			"name": "DeepSeek",
+			"type": "select",
+			"proxies": ["DIRECT", "🚀 默认代理"]
+		},
+		{
 			"name": "AI服务",
 			"type": "select",
 			"proxies": [
@@ -50,10 +96,28 @@ export function buildSubscriptionGroups() {
 			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png"
 		},
 		{
-			"name": "Linux DO",
-			"icon": "https://github.com/redf1rst/clash-sub/blob/main/img/linux-do.png?raw=true",
+			"name": "微软服务",
+			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Microsoft.png",
 			"type": "select",
 			"proxies": [
+				"DIRECT",
+				"🚀 默认代理",
+				"AI服务",
+				"🇺🇲 美国节点",
+				"🇯🇵 日本节点",
+				"🇸🇬 新加坡节点",
+				"🇨🇳 台湾节点",
+				"🇭🇰 香港节点",
+				"🇰🇷 韩国节点",
+				"🌐 全部节点"
+			]
+		},
+		{
+			"name": "苹果服务",
+			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple.png",
+			"type": "select",
+			"proxies": [
+				"DIRECT",
 				"🚀 默认代理",
 				"🇺🇲 美国节点",
 				"🇯🇵 日本节点",
@@ -61,8 +125,7 @@ export function buildSubscriptionGroups() {
 				"🇨🇳 台湾节点",
 				"🇭🇰 香港节点",
 				"🇰🇷 韩国节点",
-				"🌐 全部节点",
-				"DIRECT"
+				"🌐 全部节点"
 			]
 		},
 		{
@@ -140,39 +203,6 @@ export function buildSubscriptionGroups() {
 				"DIRECT"
 			],
 			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/PayPal.png"
-		},
-		{
-			"name": "微软服务",
-			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Microsoft.png",
-			"type": "select",
-			"proxies": [
-				"DIRECT",
-				"🚀 默认代理",
-				"AI服务",
-				"🇺🇲 美国节点",
-				"🇯🇵 日本节点",
-				"🇸🇬 新加坡节点",
-				"🇨🇳 台湾节点",
-				"🇭🇰 香港节点",
-				"🇰🇷 韩国节点",
-				"🌐 全部节点"
-			]
-		},
-		{
-			"name": "苹果服务",
-			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple.png",
-			"type": "select",
-			"proxies": [
-				"DIRECT",
-				"🚀 默认代理",
-				"🇺🇲 美国节点",
-				"🇯🇵 日本节点",
-				"🇸🇬 新加坡节点",
-				"🇨🇳 台湾节点",
-				"🇭🇰 香港节点",
-				"🇰🇷 韩国节点",
-				"🌐 全部节点"
-			]
 		},
 		{
 			"name": "🇺🇲 美国节点",
