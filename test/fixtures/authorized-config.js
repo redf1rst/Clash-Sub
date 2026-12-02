@@ -45,14 +45,23 @@ export function expectAuthorizedRules(expect, config, defaultProxy) {
   expect(config.dns.nameserver).toEqual(['https://8.8.8.8/dns-query', 'https://1.1.1.1/dns-query']);
   expect(config.rules).not.toContain('IP-CIDR6,::/0,DIRECT,no-resolve');
   expect(config.rules.some(rule => rule.startsWith('IP-CIDR6,::/0,'))).toBe(false);
-  // Google policies take precedence; domain rules still precede resolving IP fallbacks.
+  // Private rules lead; DeepSeek sits after idcflare.com; Google rules sit between advertising_ads and ai.
   expect(config.rules).toHaveLength(43);
-  expect(config.rules.slice(0, 5)).toEqual([
+  expect(config.rules.slice(0, 3)).toEqual([
+    'RULE-SET,private_domain,DIRECT',
+    'RULE-SET,private_ip,DIRECT,no-resolve',
+    'DOMAIN-SUFFIX,yfjc.xyz,DIRECT'
+  ]);
+  const idcIndex = config.rules.indexOf('DOMAIN-SUFFIX,idcflare.com,Linux DO');
+  expect(idcIndex).toBeGreaterThanOrEqual(0);
+  expect(config.rules[idcIndex + 1]).toBe('DOMAIN-SUFFIX,deepseek.com,DeepSeek');
+  const adsIndex = config.rules.indexOf('RULE-SET,advertising_ads,REJECT');
+  expect(adsIndex).toBeGreaterThanOrEqual(0);
+  expect(config.rules.slice(adsIndex, adsIndex + 4)).toEqual([
+    'RULE-SET,advertising_ads,REJECT',
     'RULE-SET,google_domain,Google',
     'RULE-SET,google_ip,Google,no-resolve',
-    'DOMAIN-SUFFIX,deepseek.com,DeepSeek',
-    'RULE-SET,private_domain,DIRECT',
-    'RULE-SET,private_ip,DIRECT,no-resolve'
+    'RULE-SET,ai,AI服务'
   ]);
   const firstResolvingIp = config.rules.indexOf('RULE-SET,cn_ip,DIRECT');
   expect(firstResolvingIp).toBe(config.rules.length - 2);

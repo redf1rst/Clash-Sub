@@ -1,6 +1,5 @@
 import { addSubscriptionToCollection } from '../collections/subscription-import.js';
 import { batchDeleteSubscriptionsFromCollection, clearSubscriptionsFromCollection, createSubCollection, deleteSubCollection, deleteSubscriptionFromCollection, getSubCollections, renameSubCollection, toggleSubCollectionPrefix, updateSubscriptionNameInCollection } from '../collections/subscriptions.js';
-import { activeDetectionForCollection } from '../subscriptions/health.js';
 
 // 处理订阅集合API
 async function handleSubCollectionsAPI(request, env) {
@@ -33,8 +32,6 @@ async function handleSubCollectionsAPI(request, env) {
 				return await clearSubscriptionsFromCollection(data.collectionId, env);
 			case 'updateSubscriptionName':
 				return await updateSubscriptionNameInCollection(data.collectionId, data.index, data.newName, env);
-			case 'activeDetection':
-				return await activeDetectionForCollection(data.collectionId, data.results, env);
 			case 'batchDeleteSubscription':
 				return await batchDeleteSubscriptionsFromCollection(collectionId, indexes, env);
 			case 'togglePrefix':

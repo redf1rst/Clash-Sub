@@ -1,5 +1,5 @@
 import { batchDeleteProxiesFromCollection, clearProxiesFromCollection, createProxyCollection, deleteProxyCollection, deleteProxyFromCollection, getProxyCollections, renameProxyCollection, updateProxyNameInCollection, updateProxyServerInCollection } from '../collections/proxies.js';
-import { addJSONProxiesToCollection, addMixedProxiesToCollection, addProxyToCollection } from '../collections/proxy-import.js';
+import { addJSONProxiesToCollection, addMixedProxiesToCollection, addProxyToCollection, importProxyFileToCollection } from '../collections/proxy-import.js';
 
 // 处理节点集合API
 async function handleProxyCollectionsAPI(request, env) {
@@ -36,6 +36,8 @@ async function handleProxyCollectionsAPI(request, env) {
 				return await addJSONProxiesToCollection(collectionId, proxies, data?.region || 'auto', env);
 			case 'addMixedProxy':
 				return await addMixedProxiesToCollection(collectionId, data, env);
+			case 'importFile':
+				return await importProxyFileToCollection(collectionId || data?.collectionId, data || requestData, env);
 			case 'updateProxyName':
 				return await updateProxyNameInCollection(data.collectionId, data.index, data.newName, env);
 			case 'updateProxyServer':

@@ -105,12 +105,13 @@ npm run dev
 | Stash | `?target=stash` | 兼容 YAML |
 | Shadowrocket | `?target=shadowrocket` | 与 Stash 相同的兼容 YAML，兼容性有限 |
 | sing-box | `?target=singbox` | JSON 配置 |
-| Quantumult X | `?target=qx` | 节点列表 |
-| Quantumult X 规则 | `?target=qx&part=rules` | 策略与分流配置 |
+| Quantumult X 节点 | `?target=qx` | 纯节点列表（`.list`，可作 `server_remote`） |
+| Quantumult X 完整配置 | `?target=qx&part=rules` | 完整 `.conf`（含 `[general]`、`[dns]`、`[policy]`、`[server_local]`、`[filter_remote]`、`[filter_local]`） |
+| Quantumult X 远程节点版 | `?target=qx&part=rules&remote=<订阅URL>&remote_tag=<标签>` | 完整 `.conf`，节点改由 `[server_remote]` 拉取、策略用 `server-tag-regex` |
 
 sing-box 可使用 `&tun=1` 生成 TUN 入站，或使用 `&profile=minimal` 生成诊断配置。
 
-各客户端并非完全等价。部分规则会被替换或省略，不支持的节点可能被跳过。sing-box 和 Quantumult X 的跳过数量通过 `X-ClashSub-Skipped` 响应头返回。Quantumult X 输出不展开远程规则集。
+各客户端并非完全等价。部分规则会被替换或省略，不支持的节点可能被跳过。sing-box 和 Quantumult X 的跳过数量通过 `X-ClashSub-Skipped` 响应头返回。Quantumult X 完整配置会将 mihomo 的 `RULE-SET` 降级映射为公开的 QX `[filter_remote]` 规则列表并内联私网规则。
 
 ## 开发与维护
 

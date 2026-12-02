@@ -1,15 +1,9 @@
-import { normalizeTarget, renderClientFormat, withGroupHealthCheck } from '../client-formats.js';
 import { getSubCollections } from '../collections/subscriptions.js';
 import { generateSimpleProviderName, MAX_INLINE_PROXIES, refreshSubscriptionProxies } from '../subscriptions/cache.js';
-import { convertToYAML } from '../utils/yaml.js';
-import { buildSubscriptionDNS } from './dns.js';
-import { buildGlobalOptions } from './global-options.js';
-import { buildRuleProviders } from './rule-providers.js';
-import { buildRules } from './rules.js';
-import { buildSubscriptionGroups } from './subscription-groups.js';
+import { assembleCollectionConfig } from './shared-template.js';
 
-// 生成特定订阅集合的配置
-async function generateSubCollectionConfig(collectionId, env, target, part, tun, profile) {
+// 生成特定订阅集合的配置（与节点集合共用同一份全局配置模板）
+async function generateSubCollectionConfig(collectionId, env, target, part, tun, profile, remote, remoteTag) {
 	try {
 		const collections = await getSubCollections(env);
 		const collection = collections.find(c => c.id === collectionId);
@@ -53,14 +47,6 @@ async function generateSubCollectionConfig(collectionId, env, target, part, tun,
 			return baseNameA.localeCompare(baseNameB);
 		});
 
-		const sortedSubscriptions = subscriptionPairs.map(pair => pair.url);
-
-		// 与节点集合共享最新全局策略；具体节点仍由订阅刷新生成。
-		const config = buildGlobalOptions();
-
-		// DNS模块
-		config.dns = buildSubscriptionDNS();
-
 		// 每次客户端更新配置时刷新来源订阅，并将节点内联到顶层 proxies。
 		const providerNames = [];
 		const usedProviderNames = [];
@@ -81,55 +67,27 @@ async function generateSubCollectionConfig(collectionId, env, target, part, tun,
 			env,
 			collection.enablePrefix !== false
 		);
-		config.proxies = refreshSummary.proxies;
+
 		if (refreshSummary.truncated) {
 			return new Response(`代理总数超过 ${MAX_INLINE_PROXIES} 个配置上限。`, { status: 413 });
 		}
-		if (config.proxies.length === 0) {
+		if (refreshSummary.proxies.length === 0) {
 			return new Response('暂未能从这些订阅中解析到可用节点，请稍后重试。', { status: 502 });
 		}
-		// 出站策略
-		config['proxy-groups'] = buildSubscriptionGroups();
 
-		for (const group of config['proxy-groups']) {
-			if (group['include-all']) {
-				delete group['include-all'];
-				group['include-all-proxies'] = true;
-			}
-		}
-
-		// 规则集
-		config['rule-providers'] = buildRuleProviders();
-
-		// submerge规则匹配
-		config.rules = buildRules('🚀 默认代理');
-
-		withGroupHealthCheck(config['proxy-groups']);
-
-		const resolvedTarget = normalizeTarget(target);
-		if (resolvedTarget !== 'clash') {
-			return renderClientFormat(resolvedTarget, collection.name, config, {
+		return await assembleCollectionConfig({
+			collectionName: collection.name,
+			proxies: refreshSummary.proxies,
+			env,
+			target,
+			extraHeaders: {
 				'X-ClashSub-Proxy-Count': String(refreshSummary.proxies.length),
 				'X-ClashSub-Source-Refreshed': String(refreshSummary.refreshed),
 				'X-ClashSub-Source-Cache-Hit': String(refreshSummary.cacheHits),
 				'X-ClashSub-Source-Failed': String(refreshSummary.failures),
 				'X-ClashSub-Proxies-Truncated': String(refreshSummary.truncated)
-			}, { part, tun: tun === '1' || tun === 'true', profile });
-		}
-
-		const yamlContent = convertToYAML(config);
-
-		return new Response(yamlContent, {
-			headers: {
-				'Content-Type': 'text/yaml; charset=utf-8',
-				'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(collection.name)}`,
-				'profile-update-interval': '12',
-				'X-ClashSub-Proxy-Count': String(refreshSummary.proxies.length),
-				'X-ClashSub-Source-Refreshed': String(refreshSummary.refreshed),
-				'X-ClashSub-Source-Cache-Hit': String(refreshSummary.cacheHits),
-				'X-ClashSub-Source-Failed': String(refreshSummary.failures),
-				'X-ClashSub-Proxies-Truncated': String(refreshSummary.truncated)
-			}
+			},
+			renderOptions: { part, tun: tun === '1' || tun === 'true', profile, remote, remoteTag }
 		});
 	} catch (error) {
 		return new Response('生成配置失败', { status: 500 });

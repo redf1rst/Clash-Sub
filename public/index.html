@@ -7,7 +7,6 @@
 	<title>Clash Sub · 订阅管理</title>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
 	<link rel="icon" type="image/png" href="https://github.com/redf1rst/clash-sub/blob/main/img/clash-sub.png?raw=true">
-	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css" />
 	<script>
 		// 访问控制在服务端路由入口统一完成（认证先于静态资源返回）。
 		// 页面能被送到浏览器, 就说明服务端认证已通过, 前端不再做二次 Cookie 判断:
@@ -65,7 +64,7 @@
 
 		*, *::before, *::after { box-sizing: border-box; }
 		body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink); font: 1rem/1.6 var(--font-body); }
-		body:has(dialog[open]) { overflow: hidden; }
+		body:has(dialog[open]), body.editor-expanded, body.import-sheet-open { overflow: hidden; }
 		button, input, textarea { font: inherit; }
 		button, input, textarea { color: inherit; }
 		:focus-visible { outline: 3px solid var(--pine); outline-offset: 3px; }
@@ -134,23 +133,61 @@
 		.btn-icon { min-width: 44px; padding: .15rem .45rem; }
 		.btn.small { padding-inline: .65rem; }
 
+		.import-menu-backdrop {
+			position: fixed;
+			inset: 0;
+			z-index: 3999;
+			background: #102f2670;
+		}
 		.import-menu {
 			position: fixed;
 			z-index: 4000;
-			width: min(20rem, calc(100vw - 1.5rem));
-			padding: .3rem;
+			display: flex;
+			flex-direction: column;
+			width: min(21rem, calc(100vw - 16px));
+			max-height: calc(100dvh - 16px);
 			border: 1px solid var(--control-line);
-			border-radius: 10px;
+			border-radius: 12px;
 			background: var(--paper);
 			box-shadow: 0 16px 38px #102f2629;
+			overflow: hidden;
 		}
 		.import-menu[hidden] { display: none; }
+		.import-menu-head {
+			display: none;
+			align-items: center;
+			justify-content: space-between;
+			gap: .5rem;
+			padding: .75rem 1rem;
+			border-bottom: 1px solid var(--line);
+			background: var(--sage);
+			flex-shrink: 0;
+		}
+		.import-menu-title { font-size: .95rem; font-weight: 700; color: var(--pine-deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.import-menu-close {
+			min-width: 36px;
+			min-height: 36px;
+			padding: 0;
+			border: 1px solid var(--control-line);
+			border-radius: 8px;
+			background: var(--paper);
+			color: var(--ink);
+			font-size: 1.25rem;
+			line-height: 1;
+			cursor: pointer;
+		}
+		.import-menu-list {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			-webkit-overflow-scrolling: touch;
+			padding: .3rem;
+		}
 		.import-menu-item {
 			display: grid;
 			gap: .1rem;
 			width: 100%;
-			min-height: 44px;
-			padding: .5rem .7rem;
+			min-height: 42px;
+			padding: .45rem .7rem;
 			border: 0;
 			border-radius: 7px;
 			background: transparent;
@@ -164,6 +201,18 @@
 		.import-menu-label { font-size: .875rem; font-weight: 700; color: var(--pine); }
 		.import-menu-hint { font-size: .75rem; color: var(--muted); }
 		.import-menu-sep { height: 1px; margin: .25rem .45rem; background: var(--line); }
+		.import-menu.is-sheet {
+			inset: auto 0 0 0;
+			width: 100%;
+			max-height: 78dvh;
+			border-radius: 16px 16px 0 0;
+			border-inline: 0;
+			border-bottom: 0;
+			box-shadow: 0 -14px 36px #102f2638;
+		}
+		.import-menu.is-sheet .import-menu-head { display: flex; }
+		.import-menu.is-sheet .import-menu-list { padding: .4rem .55rem max(.75rem, env(safe-area-inset-bottom)); }
+		.import-menu.is-sheet .import-menu-item { min-height: 46px; padding: .55rem .75rem; }
 
 		.list { display: grid; gap: .6rem; margin-top: .75rem; }
 		.list-item, .empty-state { padding: clamp(.75rem, 2vw, 1.15rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
@@ -203,25 +252,85 @@
 		.confirm-modal-body { padding: 1.25rem; overflow-wrap: anywhere; }
 		.confirm-modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 
-		.copy-link-single { margin-bottom: 1.1rem; }
-		.link-item { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; padding: .8rem; background: var(--sage); border-radius: 10px; }
-		.link-item strong { flex-basis: 100%; font-size: .875rem; }
-		.link-url { flex: 1 1 12rem; min-width: 0; color: var(--muted); font: .8rem/1.6 var(--font-mono); overflow-wrap: anywhere; }
+		.create-modal { width: min(28rem, calc(100% - 1.5rem)); max-width: none; overflow: hidden; }
+		.create-modal-header { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .85rem 1.25rem; background: var(--pine-deep); color: var(--paper); }
+		.create-modal-header h3 { font-size: 1.05rem; }
+		.create-modal-body { padding: 1.25rem; }
+		.create-modal-body .input-group { margin-top: 0; }
+		.create-modal-input { width: 100%; min-height: 44px; padding: .55rem .8rem; border: 1px solid var(--control-line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+		.create-modal-input:focus { outline: 2px solid var(--pine); outline-offset: 1px; border-color: var(--pine); }
+		.create-modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+
 		.input-group { margin-block: .85rem; }
 		.input-group label, .input-group .field-label { display: block; margin-bottom: .35rem; font-size: .875rem; font-weight: 700; }
 		.field-help { margin-top: .25rem; color: var(--muted); font-size: .8rem; }
 		.input-group textarea, .edit-name-input { width: 100%; padding: .6rem .75rem; border: 1px solid var(--control-line); border-radius: 8px; background: var(--paper); }
 		.input-group textarea { display: block; min-height: 6rem; resize: vertical; }
 		.edit-name-input[aria-busy='true'] { opacity: .65; }
-		.custom-select { position: relative; }
-		.select-display { display: flex; width: 100%; justify-content: space-between; font-size: 1rem; font-weight: 500; }
-		.select-arrow { margin-inline-start: .75rem; }
-		.select-display.active .select-arrow { transform: rotate(180deg); }
-		.select-options { display: none; position: absolute; inset: calc(100% + .25rem) 0 auto; z-index: 2; max-height: 13rem; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; border: 1px solid var(--control-line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #102f2622; }
-		.select-options.show { display: grid; }
-		.select-option { display: flex; align-items: center; gap: .5rem; justify-content: flex-start; min-height: 44px; padding: .45rem .55rem; border: 0; border-radius: 5px; background: none; font-size: .875rem; cursor: pointer; }
-		.select-option:hover, .select-option[aria-pressed='true'] { background: var(--sage); }
-		.select-option:focus-visible { outline-offset: -3px; }
+
+		.file-dropzone {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: .75rem;
+			padding: .85rem 1rem;
+			border: 1.5px dashed var(--control-line);
+			border-radius: 10px;
+			background: var(--sage);
+			transition: border-color .18s ease, background-color .18s ease;
+		}
+		.file-dropzone.dragover { border-color: var(--pine); background: #dce8db; }
+		.file-dropzone-text { flex: 1 1 16rem; font-size: .85rem; color: var(--ink); }
+		.file-dropzone-text strong { display: block; color: var(--pine); font-size: .9rem; }
+		.file-dropzone-text span { color: var(--muted); font-size: .78rem; }
+
+		.override-card { padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+		.override-status-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: 1rem; padding: .75rem .95rem; border-radius: 10px; background: var(--sage); font-size: .85rem; }
+		.override-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .78rem; font-weight: 700; }
+		.override-badge.default { background: #52655b; }
+		.override-meta { color: var(--muted); font-size: .8rem; }
+		.override-editor-wrap { display: flex; flex-direction: column; gap: .45rem; }
+		.override-editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+		.override-editor-head label { margin-bottom: 0; }
+		.override-editor-actions { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+		.override-editor-stats { color: var(--muted); font: .78rem/1.4 var(--font-mono); }
+		.override-editor-mode { display: inline-flex; align-items: center; padding: .15rem .5rem; border-radius: 999px; background: var(--sage); color: var(--muted); font-size: .74rem; font-weight: 600; }
+		.override-editor-wrap.is-expanded .override-editor-mode { background: #dce8db; color: var(--pine); }
+		.override-editor { width: 100%; min-height: 22rem; padding: .8rem; border: 1px solid var(--control-line); border-radius: 10px; background: var(--canvas); color: var(--ink); font: .82rem/1.55 var(--font-mono); resize: vertical; tab-size: 2; }
+		.override-editor[readonly] { cursor: default; background: #f2efe5; color: #2b3f37; }
+		.override-editor[readonly]:focus { outline-color: var(--control-line); }
+		.override-editor-wrap.is-expanded {
+			position: fixed;
+			inset: 0;
+			z-index: 5000;
+			padding: clamp(.75rem, 2vw, 1.25rem);
+			background: var(--canvas);
+			gap: .65rem;
+		}
+		.override-editor-wrap.is-expanded .override-editor-head {
+			padding: .6rem .85rem;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			background: var(--paper);
+		}
+		.override-editor-wrap.is-expanded .override-editor {
+			flex: 1 1 auto;
+			min-height: 0;
+			height: 100%;
+			resize: none;
+			background: var(--paper);
+			color: var(--ink);
+			cursor: text;
+			font-size: .88rem;
+		}
+		.override-editor-wrap.is-expanded .field-help { margin-top: 0; }
+		.override-expanded-save { display: none; }
+		.override-editor-wrap.is-expanded .override-expanded-save { display: inline-flex; }
+		.override-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .85rem; }
+		.override-warnings { margin-top: .85rem; padding: .7rem .9rem; border: 1px solid #d5b47c; border-radius: 8px; background: #f6e9cc; color: #69461d; font-size: .82rem; }
+		.override-warnings ul { margin: .35rem 0 0; padding-left: 1.2rem; }
+		.override-format-select { min-height: 44px; padding: .4rem .7rem; border: 1px solid var(--control-line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: .875rem; }
 
 		.output-section { margin-block: .85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 		.output-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .75rem; border-bottom: 1px solid var(--line); background: var(--sage); border-radius: 9px 9px 0 0; font-size: .875rem; font-weight: 700; }
@@ -231,8 +340,43 @@
 		.output-entry { padding: .25rem .4rem; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 		.output-entry.success { color: var(--pine); }
 		.output-timestamp, .output-time { margin-inline-end: .3rem; }
-		.subscription-meta { display: flex; flex-wrap: wrap; gap: .25rem .6rem; margin-top: .4rem; font-size: .8rem; color: var(--muted); }
-		.traffic-info, .expire-info { padding: .15rem .4rem; border-radius: 6px; background: var(--sage); overflow-wrap: anywhere; }
+		.subscription-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; margin-top: .5rem; }
+		.sub-quota-card {
+			display: inline-flex;
+			flex-direction: column;
+			gap: .28rem;
+			min-width: 11.5rem;
+			max-width: 100%;
+			padding: .35rem .6rem;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			background: var(--canvas);
+		}
+		.sub-quota-row { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; font-size: .78rem; line-height: 1.35; }
+		.sub-quota-label { color: var(--muted); font-weight: 600; }
+		.sub-quota-value { color: var(--ink); font: 600 .76rem/1.3 var(--font-mono); overflow-wrap: anywhere; }
+		.sub-quota-bar { height: 5px; border-radius: 999px; background: #dde4d9; overflow: hidden; }
+		.sub-quota-fill { display: block; height: 100%; border-radius: inherit; background: var(--pine); transition: width .2s ease; }
+		.sub-quota-card.is-warn .sub-quota-fill { background: #c58a2e; }
+		.sub-quota-card.is-danger .sub-quota-fill { background: var(--danger); }
+		.sub-expire-pill {
+			display: inline-flex;
+			align-items: center;
+			gap: .35rem;
+			padding: .32rem .6rem;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			background: var(--sage);
+			color: var(--pine-deep);
+			font-size: .78rem;
+			line-height: 1.35;
+			font-weight: 500;
+		}
+		.sub-expire-pill .sub-expire-tag { color: var(--muted); font-weight: 600; }
+		.sub-expire-pill.is-soon { border-color: #d5b47c; background: #f6e9cc; color: #69461d; }
+		.sub-expire-pill.is-soon .sub-expire-tag { color: #69461d; }
+		.sub-expire-pill.is-expired { border-color: #dfada5; background: var(--danger-bg); color: var(--danger); }
+		.sub-expire-pill.is-expired .sub-expire-tag { color: var(--danger); }
 		.collection-proxy-checkbox, .collection-subscription-checkbox { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--pine); cursor: pointer; }
 		.checkbox-wrapper { display: none; }
 		#collectionProxyList .list-item, #collectionSubList .list-item { grid-template-columns: 1.25rem minmax(0, 1fr); }
@@ -274,6 +418,8 @@
 				aria-controls="proxy-collections" onclick="switchTab('proxy-collections', event)">节点集合</button>
 			<button type="button" class="tab" id="sub-tab" role="tab" aria-selected="false" tabindex="-1"
 				aria-controls="sub-collections" onclick="switchTab('sub-collections', event)">订阅集合</button>
+			<button type="button" class="tab" id="override-tab" role="tab" aria-selected="false" tabindex="-1"
+				aria-controls="override-config" onclick="switchTab('override-config', event)">覆写配置</button>
 		</div>
 
 		<div class="content">
@@ -308,6 +454,75 @@
 					<div class="empty-state" role="status"><p>正在加载订阅集合…</p></div>
 				</div>
 			</section>
+
+			<!-- 全局覆写配置管理部分 -->
+			<section id="override-config" class="section" role="tabpanel"
+				aria-labelledby="override-tab" tabindex="0" hidden>
+				<header class="section-head">
+					<div>
+						<h2>全局覆写配置</h2>
+						<p>节点集合与订阅集合共用此配置模板，修改或上传后同步生效，并在导出时自动转换为不同客户端格式。</p>
+					</div>
+				</header>
+				<div id="overrideMessage" class="message" role="status"></div>
+				<div class="override-card">
+					<div class="override-status-bar">
+						<div>
+							<span id="overrideStatusBadge" class="override-badge default">默认配置</span>
+							<span id="overrideFormatBadge" class="override-meta">格式：Mihomo (Clash Meta)</span>
+						</div>
+						<div id="overrideSummaryText" class="override-meta">正在加载配置…</div>
+					</div>
+
+					<div class="input-group">
+						<div class="file-dropzone" id="overrideFileDropzone">
+							<div class="file-dropzone-text">
+								<strong>上传覆写或完整配置文件</strong>
+								<span>支持自动识别 Mihomo、sing-box、Stash (.stoverride)、Loon、Quantumult X、Shadowrocket、Surge 配置并跨软件转换</span>
+							</div>
+							<input type="file" id="overrideFileInput" accept=".yaml,.yml,.stoverride,.json,.conf,.list,.txt" hidden>
+							<button type="button" class="btn" id="selectOverrideFileBtn" onclick="document.getElementById('overrideFileInput').click()">选择配置文件</button>
+						</div>
+					</div>
+
+					<div class="input-group override-editor-wrap" id="overrideEditorWrap">
+						<div class="override-editor-head">
+							<label for="overrideConfigEditor">覆写配置内容</label>
+							<div class="override-editor-actions">
+								<span id="overrideEditorMode" class="override-editor-mode">预览模式</span>
+								<span id="overrideEditorStats" class="override-editor-stats"></span>
+								<button type="button" class="btn primary small override-expanded-save" onclick="saveOverrideConfig()">保存并同步应用</button>
+								<button type="button" class="btn small" id="toggleOverrideExpandBtn" aria-expanded="false" onclick="toggleOverrideEditorExpand()">编辑覆写</button>
+							</div>
+						</div>
+						<textarea id="overrideConfigEditor" class="override-editor" spellcheck="false" readonly aria-readonly="true" placeholder="加载中…"></textarea>
+						<p class="field-help" id="overrideEditorHelp">当前为只读预览，点击右上角「编辑覆写」后即可编辑。</p>
+					</div>
+
+					<div class="override-toolbar">
+						<label for="overrideFormatHint" class="sr-only" hidden>格式识别方式</label>
+						<select id="overrideFormatHint" class="override-format-select" aria-label="指定或自动识别软件格式">
+							<option value="auto">自动识别软件格式</option>
+							<option value="mihomo">Mihomo (Clash Meta)</option>
+							<option value="singbox">sing-box</option>
+							<option value="stash">Stash</option>
+							<option value="loon">Loon</option>
+							<option value="qx">Quantumult X</option>
+							<option value="shadowrocket">Shadowrocket</option>
+							<option value="surge">Surge</option>
+						</select>
+						<button type="button" class="btn" id="detectOverrideBtn" onclick="detectOverrideConfig()">识别预览</button>
+						<button type="button" class="btn primary" id="saveOverrideBtn" onclick="saveOverrideConfig()">保存并同步应用</button>
+						<button type="button" class="btn" id="downloadOverrideBtn" onclick="downloadCurrentOverrideConfig()">下载当前配置</button>
+						<button type="button" class="btn danger" id="resetOverrideBtn" onclick="resetOverrideConfig()">恢复默认配置</button>
+					</div>
+
+					<div id="overrideWarningsBox" class="override-warnings" hidden>
+						<strong>兼容与转换提示</strong>
+						<ul id="overrideWarningsList"></ul>
+					</div>
+				</div>
+			</section>
 		</div>
 	</main>
 
@@ -319,86 +534,21 @@
 				<button type="button" class="close" aria-label="关闭节点管理" onclick="closeProxyCollectionModal()" autofocus>&times;</button>
 			</div>
 			<div class="modal-body">
-				<!-- 复制链接 -->
-				<div class="copy-link-single">
-					<div class="link-item">
-						<strong>集合订阅链接</strong>
-						<div class="link-url" id="currentCollectionLink"></div>
-						<button class="btn success" onclick="copyCurrentCollectionLink()">复制链接</button>
-					</div>
-				</div>
-
 				<!-- 添加节点 -->
 				<div class="input-group">
 					<label for="collectionProxyUrl">添加节点</label>
-					<textarea id="collectionProxyUrl" aria-describedby="collectionProxyUrlHelp" placeholder="粘贴节点链接或 JSON 对象"></textarea>
-					<p class="field-help" id="collectionProxyUrlHelp">每行输入一个节点，可混合使用链接和单行 JSON 对象。</p>
+					<textarea id="collectionProxyUrl" placeholder="粘贴节点链接（每行一个），或直接粘贴含节点信息的配置片段"></textarea>
 				</div>
 
+				<!-- 从文件导入节点 -->
 				<div class="input-group">
-					<span id="collectionRegionLabel" class="field-label">地区选择</span>
-					<div class="custom-select" id="collectionRegionSelect">
-						<button type="button" class="btn select-display" aria-labelledby="collectionRegionLabel selectedCollectionRegion"
-							aria-expanded="false" aria-controls="collectionRegionOptions" onclick="toggleCollectionRegionDropdown()">
-							<span id="selectedCollectionRegion">🌍 自动识别地区</span>
-							<span class="select-arrow" aria-hidden="true">▾</span>
-						</button>
-						<div class="select-options" id="collectionRegionOptions" role="group" aria-labelledby="collectionRegionLabel">
-							<button type="button" class="select-option" data-value="auto" aria-pressed="true">🌍 自动识别地区</button>
-							<button type="button" class="select-option" data-value="US" aria-pressed="false"><span aria-hidden="true" class="fi fi-us"></span> 美国</button>
-							<button type="button" class="select-option" data-value="HK" aria-pressed="false"><span aria-hidden="true" class="fi fi-hk"></span> 香港</button>
-							<button type="button" class="select-option" data-value="JP" aria-pressed="false"><span aria-hidden="true" class="fi fi-jp"></span> 日本</button>
-							<button type="button" class="select-option" data-value="KR" aria-pressed="false"><span aria-hidden="true" class="fi fi-kr"></span> 韩国</button>
-							<button type="button" class="select-option" data-value="SG" aria-pressed="false"><span aria-hidden="true" class="fi fi-sg"></span> 新加坡</button>
-							<button type="button" class="select-option" data-value="TW" aria-pressed="false"><span aria-hidden="true" class="fi fi-tw"></span> 台湾</button>
-							<button type="button" class="select-option" data-value="GB" aria-pressed="false"><span aria-hidden="true" class="fi fi-gb"></span> 英国</button>
-							<button type="button" class="select-option" data-value="DE" aria-pressed="false"><span aria-hidden="true" class="fi fi-de"></span> 德国</button>
-							<button type="button" class="select-option" data-value="FR" aria-pressed="false"><span aria-hidden="true" class="fi fi-fr"></span> 法国</button>
-							<button type="button" class="select-option" data-value="CA" aria-pressed="false"><span aria-hidden="true" class="fi fi-ca"></span> 加拿大</button>
-							<button type="button" class="select-option" data-value="AU" aria-pressed="false"><span aria-hidden="true" class="fi fi-au"></span> 澳大利亚</button>
-							<button type="button" class="select-option" data-value="RU" aria-pressed="false"><span aria-hidden="true" class="fi fi-ru"></span> 俄罗斯</button>
-							<button type="button" class="select-option" data-value="IN" aria-pressed="false"><span aria-hidden="true" class="fi fi-in"></span> 印度</button>
-							<button type="button" class="select-option" data-value="BR" aria-pressed="false"><span aria-hidden="true" class="fi fi-br"></span> 巴西</button>
-							<button type="button" class="select-option" data-value="TR" aria-pressed="false"><span aria-hidden="true" class="fi fi-tr"></span> 土耳其</button>
-							<button type="button" class="select-option" data-value="TH" aria-pressed="false"><span aria-hidden="true" class="fi fi-th"></span> 泰国</button>
-							<button type="button" class="select-option" data-value="MY" aria-pressed="false"><span aria-hidden="true" class="fi fi-my"></span> 马来西亚</button>
-							<button type="button" class="select-option" data-value="ID" aria-pressed="false"><span aria-hidden="true" class="fi fi-id"></span> 印度尼西亚</button>
-							<button type="button" class="select-option" data-value="PH" aria-pressed="false"><span aria-hidden="true" class="fi fi-ph"></span> 菲律宾</button>
-							<button type="button" class="select-option" data-value="VN" aria-pressed="false"><span aria-hidden="true" class="fi fi-vn"></span> 越南</button>
-							<button type="button" class="select-option" data-value="AR" aria-pressed="false"><span aria-hidden="true" class="fi fi-ar"></span> 阿根廷</button>
-							<button type="button" class="select-option" data-value="CL" aria-pressed="false"><span aria-hidden="true" class="fi fi-cl"></span> 智利</button>
-							<button type="button" class="select-option" data-value="MX" aria-pressed="false"><span aria-hidden="true" class="fi fi-mx"></span> 墨西哥</button>
-							<button type="button" class="select-option" data-value="ZA" aria-pressed="false"><span aria-hidden="true" class="fi fi-za"></span> 南非</button>
-							<button type="button" class="select-option" data-value="EG" aria-pressed="false"><span aria-hidden="true" class="fi fi-eg"></span> 埃及</button>
-							<button type="button" class="select-option" data-value="AE" aria-pressed="false"><span aria-hidden="true" class="fi fi-ae"></span> 阿联酋</button>
-							<button type="button" class="select-option" data-value="IL" aria-pressed="false"><span aria-hidden="true" class="fi fi-il"></span> 以色列</button>
-							<button type="button" class="select-option" data-value="NL" aria-pressed="false"><span aria-hidden="true" class="fi fi-nl"></span> 荷兰</button>
-							<button type="button" class="select-option" data-value="IT" aria-pressed="false"><span aria-hidden="true" class="fi fi-it"></span> 意大利</button>
-							<button type="button" class="select-option" data-value="ES" aria-pressed="false"><span aria-hidden="true" class="fi fi-es"></span> 西班牙</button>
-							<button type="button" class="select-option" data-value="SE" aria-pressed="false"><span aria-hidden="true" class="fi fi-se"></span> 瑞典</button>
-							<button type="button" class="select-option" data-value="NO" aria-pressed="false"><span aria-hidden="true" class="fi fi-no"></span> 挪威</button>
-							<button type="button" class="select-option" data-value="FI" aria-pressed="false"><span aria-hidden="true" class="fi fi-fi"></span> 芬兰</button>
-							<button type="button" class="select-option" data-value="DK" aria-pressed="false"><span aria-hidden="true" class="fi fi-dk"></span> 丹麦</button>
-							<button type="button" class="select-option" data-value="CH" aria-pressed="false"><span aria-hidden="true" class="fi fi-ch"></span> 瑞士</button>
-							<button type="button" class="select-option" data-value="AT" aria-pressed="false"><span aria-hidden="true" class="fi fi-at"></span> 奥地利</button>
-							<button type="button" class="select-option" data-value="BE" aria-pressed="false"><span aria-hidden="true" class="fi fi-be"></span> 比利时</button>
-							<button type="button" class="select-option" data-value="PL" aria-pressed="false"><span aria-hidden="true" class="fi fi-pl"></span> 波兰</button>
-							<button type="button" class="select-option" data-value="CZ" aria-pressed="false"><span aria-hidden="true" class="fi fi-cz"></span> 捷克</button>
-							<button type="button" class="select-option" data-value="HU" aria-pressed="false"><span aria-hidden="true" class="fi fi-hu"></span> 匈牙利</button>
-							<button type="button" class="select-option" data-value="RO" aria-pressed="false"><span aria-hidden="true" class="fi fi-ro"></span> 罗马尼亚</button>
-							<button type="button" class="select-option" data-value="BG" aria-pressed="false"><span aria-hidden="true" class="fi fi-bg"></span> 保加利亚</button>
-							<button type="button" class="select-option" data-value="HR" aria-pressed="false"><span aria-hidden="true" class="fi fi-hr"></span> 克罗地亚</button>
-							<button type="button" class="select-option" data-value="RS" aria-pressed="false"><span aria-hidden="true" class="fi fi-rs"></span> 塞尔维亚</button>
-							<button type="button" class="select-option" data-value="UA" aria-pressed="false"><span aria-hidden="true" class="fi fi-ua"></span> 乌克兰</button>
-							<button type="button" class="select-option" data-value="GR" aria-pressed="false"><span aria-hidden="true" class="fi fi-gr"></span> 希腊</button>
-							<button type="button" class="select-option" data-value="PT" aria-pressed="false"><span aria-hidden="true" class="fi fi-pt"></span> 葡萄牙</button>
-							<button type="button" class="select-option" data-value="IE" aria-pressed="false"><span aria-hidden="true" class="fi fi-ie"></span> 爱尔兰</button>
-							<button type="button" class="select-option" data-value="LU" aria-pressed="false"><span aria-hidden="true" class="fi fi-lu"></span> 卢森堡</button>
-							<button type="button" class="select-option" data-value="IS" aria-pressed="false"><span aria-hidden="true" class="fi fi-is"></span> 冰岛</button>
-							<button type="button" class="select-option" data-value="NZ" aria-pressed="false"><span aria-hidden="true" class="fi fi-nz"></span> 新西兰</button>
-							<button type="button" class="select-option" data-value="CO" aria-pressed="false"><span aria-hidden="true" class="fi fi-co"></span> 哥伦比亚</button>
-							<button type="button" class="select-option" data-value="PE" aria-pressed="false"><span aria-hidden="true" class="fi fi-pe"></span> 秘鲁</button>
+					<div class="file-dropzone" id="proxyFileDropzone">
+						<div class="file-dropzone-text">
+							<strong>从文件导入节点</strong>
+							<span>支持 Mihomo、sing-box、Stash、Loon、Quantumult X、Shadowrocket、Surge（拖拽或点击选择）</span>
 						</div>
+						<input type="file" id="proxyImportFileInput" accept=".yaml,.yml,.stoverride,.json,.conf,.list,.txt" hidden>
+						<button type="button" class="btn" id="importProxyFileBtn" onclick="document.getElementById('proxyImportFileInput').click()">选择节点文件</button>
 					</div>
 				</div>
 
@@ -448,15 +598,6 @@
 				<button type="button" class="close" aria-label="关闭订阅管理" onclick="closeSubCollectionModal()" autofocus>&times;</button>
 			</div>
 			<div class="modal-body">
-				<!-- 复制链接 -->
-				<div class="copy-link-single">
-					<div class="link-item">
-						<strong>集合订阅链接</strong>
-						<div class="link-url" id="currentSubCollectionLink"></div>
-						<button class="btn success" onclick="copyCurrentSubCollectionLink()">复制链接</button>
-					</div>
-				</div>
-
 				<!-- 添加订阅 -->
 				<div class="input-group">
 					<label for="collectionSubUrl">添加订阅链接</label>
@@ -467,8 +608,6 @@
 				<div class="action-bar">
 					<div class="action-buttons">
 						<button type="button" class="btn primary" id="addCollectionSubBtn" onclick="addSubscriptionToCurrentCollection()">添加订阅</button>
-						<button class="btn" onclick="activeDetectionForCurrentCollection()"
-							id="currentCollectionActiveDetectionBtn">活跃检测</button>
 						<button class="btn" onclick="selectAllCollectionSubscriptions()"
 							id="selectAllCollectionSubscriptionsBtn">全选</button>
 						<button class="btn" onclick="copySelectedCollectionSubscriptions()"
@@ -506,6 +645,27 @@
 		</div>
 	</dialog>
 
+	<!-- 创建新集合弹窗 -->
+	<dialog id="createCollectionModal" class="create-modal" aria-labelledby="createCollectionHeading">
+		<form id="createCollectionForm" method="dialog" onsubmit="submitCreateCollectionModal(event)">
+			<div class="create-modal-header">
+				<h3 id="createCollectionHeading">创建新集合</h3>
+				<button type="button" class="close" aria-label="关闭创建弹窗" onclick="closeCreateCollectionModal()">&times;</button>
+			</div>
+			<div class="create-modal-body">
+				<div class="input-group">
+					<label for="createCollectionNameInput">集合名称</label>
+					<input type="text" id="createCollectionNameInput" class="create-modal-input" placeholder="留空将自动使用默认名称" autocomplete="off">
+					<p class="field-help" id="createCollectionHelp">可自定义便于辨识的名称，或直接留空按序号生成默认名称。</p>
+				</div>
+				<div class="create-modal-actions">
+					<button type="button" class="btn" onclick="closeCreateCollectionModal()">取消</button>
+					<button type="submit" class="btn primary" id="confirmCreateCollectionBtn">确认创建</button>
+				</div>
+			</div>
+		</form>
+	</dialog>
+
 	<!-- 确认删除弹窗 -->
 	<dialog id="confirmModal" class="confirm-modal" role="alertdialog" aria-labelledby="confirmHeading" aria-describedby="confirmMessage">
 		<div class="confirm-modal-content">
@@ -531,12 +691,75 @@
 		// 当前管理的集合
 		let currentManagingCollection = null;
 		let currentManagingSubCollection = null;
-		let selectedCollectionRegionValue = 'auto';
+		let currentOverrideState = null;
 
 		// 脚本位于页面控件之后，可以立即绑定监听器并加载列表。
-		setupCollectionRegionSelector();
+		setupFileImporters();
 		loadProxyCollections();
 		loadSubCollections();
+		loadOverrideConfig();
+
+		// 通用原地重命名辅助：在原名称处直接渲染输入框，Enter 保存 / Esc 取消 / 失焦提交
+		function startInlineRename({ containerEl, currentValue, ariaLabel, triggerEl, onCommit }) {
+			if (!containerEl || containerEl.querySelector('input')) return;
+			const input = document.createElement('input');
+			input.type = 'text';
+			input.value = currentValue;
+			input.className = 'edit-name-input';
+			input.setAttribute('aria-label', ariaLabel || '重命名');
+
+			const originalNodes = Array.from(containerEl.childNodes);
+			let settled = false;
+
+			containerEl.replaceChildren(input);
+			input.focus();
+			input.select();
+
+			const restore = (restoreFocus = false) => {
+				containerEl.replaceChildren(...originalNodes);
+				if (restoreFocus === true) triggerEl?.focus();
+			};
+
+			async function commit(restoreFocus = false) {
+				if (settled) return;
+				settled = true;
+				const nextValue = input.value.trim();
+				if (!nextValue || nextValue === currentValue) {
+					restore(restoreFocus);
+					return;
+				}
+				input.readOnly = true;
+				input.setAttribute('aria-busy', 'true');
+				try {
+					const ok = await onCommit(nextValue);
+					if (!ok) {
+						restore(restoreFocus);
+					} else if (restoreFocus === true) {
+						triggerEl?.focus();
+					}
+				} catch {
+					restore(restoreFocus);
+				}
+			}
+
+			function cancel() {
+				if (settled) return;
+				settled = true;
+				restore(true);
+			}
+
+			input.addEventListener('blur', () => commit(false));
+			input.addEventListener('keydown', e => {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					commit(true);
+				} else if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					cancel();
+				}
+			});
+		}
 
 		// 切换标签页
 		function switchTab(tab, event) {
@@ -630,17 +853,8 @@
 			messageEl.className = 'message ' + type;
 			messageEl.style.display = 'block';
 
-			// 根据消息类型和内容设置不同的显示时间
-			let displayTime;
-			if (type === 'error') {
-				displayTime = 8000; // 错误信息显示8秒
-			} else if (message.includes('活跃检测完成') && message.includes('移除的订阅')) {
-				displayTime = 15000; // 活跃检测结果包含移除信息时显示15秒
-			} else if (message.includes('活跃检测完成')) {
-				displayTime = 8000; // 活跃检测结果显示8秒
-			} else {
-				displayTime = 3000; // 其他信息显示3秒
-			}
+			// 根据消息类型设置不同的显示时间
+			const displayTime = type === 'error' ? 8000 : 3000;
 
 			setTimeout(() => {
 				messageEl.style.display = 'none';
@@ -686,16 +900,15 @@
 
 				html += '<div class="list-item" data-index="' + i + '">';
 				html += '<div class="item-info">';
-				html += '<div class="item-name">' + escapeHtmlText(collection.name) + '</div>';
+				html += '<div class="item-name" id="proxyCollectionName-' + i + '"><span class="name-text">' + escapeHtmlText(collection.name) + '</span></div>';
 				html += '<div class="item-details">节点数量: ' + proxyCount + '</div><div class="item-details item-link">订阅链接: ' + escapeHtmlText(collectionUrl) + '</div>';
 				html += '</div>';
 				html += '<div class="item-actions">';
 				html += '<div class="item-actions-row-1">';
 				html += '<button class="btn clash-import" data-action="openImportMenu" data-kind="proxy" aria-haspopup="menu">导入软件</button>';
-				html += '<button class="btn" data-action="copyCollectionLink">复制链接</button>';
+				html += '<button class="btn" data-action="manageCollection">管理节点</button>';
 				html += '</div>';
 				html += '<div class="item-actions-row-2">';
-				html += '<button class="btn" data-action="manageCollection">管理节点</button>';
 				html += '<button class="btn" data-action="renameCollection">重命名</button>';
 				html += '<button class="btn danger" data-action="deleteCollection">删除</button>';
 				html += '</div>';
@@ -703,41 +916,82 @@
 				html += '</div>';
 			}
 			listEl.innerHTML = html;
-			const actions = { openImportMenu, copyCollectionLink, manageCollection, renameCollection, deleteCollection };
+			const actions = { openImportMenu, manageCollection, renameCollection, deleteCollection };
 			listEl.querySelectorAll('[data-action]').forEach(button => {
 				const collection = proxyCollections[Number(button.closest('[data-index]').dataset.index)];
 				button.addEventListener('click', event => actions[button.dataset.action](collection.id, event, 'proxy'));
 			});
 		}
 
-		// 创建新的节点集合
-		async function createProxyCollection(event) {
-			const button = event?.currentTarget;
-			if (button?.disabled) return;
-			const name = prompt('请输入集合名称（留空使用默认名称）:');
-			if (name === null) return; // 用户取消
+		let pendingCreateCollection = null;
 
-			setButtonBusy(button, true, '创建中…');
+		function openCreateCollectionModal(kind, triggerButton) {
+			const modal = document.getElementById('createCollectionModal');
+			const heading = document.getElementById('createCollectionHeading');
+			const input = document.getElementById('createCollectionNameInput');
+			const help = document.getElementById('createCollectionHelp');
+			if (!modal || !input) return;
+
+			pendingCreateCollection = { kind, triggerButton };
+			heading.textContent = kind === 'sub' ? '创建新订阅集合' : '创建新节点集合';
+			help.textContent = kind === 'sub'
+				? '请输入新的订阅集合名称，留空将自动使用默认名称。'
+				: '请输入新的节点集合名称，留空将自动使用默认名称。';
+			input.value = '';
+			modal.showModal();
+			requestAnimationFrame(() => input.focus());
+		}
+
+		function closeCreateCollectionModal() {
+			const modal = document.getElementById('createCollectionModal');
+			if (modal?.open) modal.close();
+			pendingCreateCollection = null;
+		}
+
+		async function submitCreateCollectionModal(event) {
+			event.preventDefault();
+			if (!pendingCreateCollection) return;
+			const { kind, triggerButton } = pendingCreateCollection;
+			const input = document.getElementById('createCollectionNameInput');
+			const submitBtn = document.getElementById('confirmCreateCollectionBtn');
+			if (submitBtn?.disabled) return;
+
+			const name = input ? input.value.trim() : '';
+			const endpoint = kind === 'sub' ? '/api/sub-collections' : '/api/proxy-collections';
+			const messageId = kind === 'sub' ? 'subCollectionMessage' : 'collectionMessage';
+			const successText = kind === 'sub' ? '订阅集合创建成功' : '节点集合创建成功';
+			const failText = kind === 'sub' ? '创建订阅集合失败' : '创建节点集合失败';
+
+			setButtonBusy(submitBtn, true, '创建中…');
+			if (triggerButton) setButtonBusy(triggerButton, true, '创建中…');
 			try {
-				const response = await fetch('/api/proxy-collections', {
+				const response = await fetch(endpoint, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ action: 'create', data: { name } })
 				});
-
 				const result = await response.json();
-
 				if (result.error) {
-					showMessage('collectionMessage', result.error, 'error');
+					showMessage(messageId, result.error, 'error');
 				} else {
-					showMessage('collectionMessage', '节点集合创建成功');
-					loadProxyCollections();
+					closeCreateCollectionModal();
+					showMessage(messageId, successText);
+					if (kind === 'sub') loadSubCollections();
+					else loadProxyCollections();
 				}
 			} catch (error) {
-				showMessage('collectionMessage', '创建节点集合失败', 'error');
+				showMessage(messageId, failText, 'error');
 			} finally {
-				setButtonBusy(button, false, '创建新集合');
+				setButtonBusy(submitBtn, false, '确认创建');
+				if (triggerButton) setButtonBusy(triggerButton, false, '创建新集合');
 			}
+		}
+
+		// 创建新的节点集合
+		function createProxyCollection(event) {
+			const button = event?.currentTarget;
+			if (button?.disabled) return;
+			openCreateCollectionModal('proxy', button);
 		}
 
 		// 生成Clash URL Scheme链接
@@ -749,14 +1003,17 @@
 			return `${scheme}://install-config?url=${encodedUrl}`;
 		}
 
-		// 支持的客户端及导入方案
+		// 支持的客户端及导入方案（全覆盖 7 个软件）
 		const IMPORT_CLIENTS = [
 			{ id: 'clash', label: 'Clash / Mihomo', hint: 'Clash Verge · FlClash · mihomo' },
 			{ id: 'clashmi', label: 'Clash Mi（iOS）', hint: '与 Stash 冲突时用这个' },
 			{ id: 'stash', label: 'Stash', hint: 'iPhone · iPad · Mac' },
+			{ id: 'loon', label: 'Loon', hint: 'iPhone · iPad · Mac 完整配置' },
+			{ id: 'surge', label: 'Surge', hint: 'iOS · Mac 完整配置' },
 			{ id: 'shadowrocket', label: 'Shadowrocket', hint: 'iPhone · iPad' },
 			{ id: 'singbox', label: 'sing-box', hint: 'SFI · SFA · SFM' },
-			{ id: 'qx', label: 'Quantumult X', hint: '仅支持 ss/vmess/trojan' }
+			{ id: 'qx-conf', label: 'Quantumult X（下载完整配置）', hint: '含节点、策略组与分流 · .conf 手动导入', action: 'download' },
+			{ id: 'qx', label: 'Quantumult X（仅导入节点订阅）', hint: '拉起 QX 添加 server_remote 节点资源' }
 		];
 
 		function base64EncodeUtf8(text) {
@@ -770,7 +1027,9 @@
 			const path = kind === 'proxy' ? '/clash/proxies/' : '/clash/submerge/';
 			const base = `${window.location.origin}${path}${collectionId}`;
 			// Clash Mi 与 Clash 共用同一份 mihomo 配置
-			return target === 'clash' || target === 'clashmi' ? base : `${base}?target=${encodeURIComponent(target)}`;
+			if (target === 'clash' || target === 'clashmi') return base;
+			if (target === 'qx-conf') return `${base}?target=qx&part=rules`;
+			return `${base}?target=${encodeURIComponent(target)}`;
 		}
 
 		// 部分客户端支持 URL Scheme 直接拉取订阅；失败时用户可改用复制链接
@@ -782,13 +1041,21 @@
 					return `clashmi://install-config?url=${encodedUrl}&name=${encodedName}`;
 				case 'stash':
 					return `stash://install-config?url=${encodedUrl}&name=${encodedName}`;
+				case 'loon':
+					return `loon://import?sub=${encodedUrl}`;
+				case 'surge':
+					return `surge:///install-config?url=${encodedUrl}`;
 				case 'shadowrocket':
 					return `shadowrocket://add/sub://${base64EncodeUtf8(subscriptionUrl)}?remark=${encodedName}`;
 				case 'singbox':
 					return `sing-box://import-remote-profile?url=${encodedUrl}&name=${encodedName}`;
 				case 'qx': {
-					const rulesUrl = `${subscriptionUrl}&part=rules`;
-					const payload = JSON.stringify({ server_remote: [`${subscriptionUrl}, tag=${name}`], filter_remote: [rulesUrl] });
+					// 按 QX 官方 URL Scheme 规范，add-resource 只支持远程资源（不含 [policy]），
+					// 这里只导入节点订阅资源；完整配置请通过下载 .conf 或复制完整配置链接在 QX 配置文件页导入。
+					const safeTag = String(name || 'ClashSub').replace(/[,\r\n]+/g, ' ').trim() || 'ClashSub';
+					const payload = JSON.stringify({
+						server_remote: [`${subscriptionUrl}, tag=${safeTag}, update-interval=86400, opt-parser=false, enabled=true`]
+					});
 					return `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(payload)}`;
 				}
 				default:
@@ -800,21 +1067,54 @@
 
 		function closeImportMenu() {
 			if (!activeImportMenu) return;
+			activeImportMenu.backdrop?.remove();
 			activeImportMenu.menu.remove();
+			document.body.classList.remove('import-sheet-open');
 			activeImportMenu = null;
 		}
 
-		// 打开“导入软件”客户端菜单
+		// 打开“导入软件”客户端菜单（桌面端自动贴边防溢出+内滚动；移动端/小屏自动切换底部抽屉）
 		function openImportMenu(collectionId, event, kind = 'proxy') {
 			const anchor = event?.currentTarget;
 			const collectionName = (kind === 'sub' ? subCollections : proxyCollections)
 				.find(item => item.id === collectionId)?.name || 'clashsub';
 			closeImportMenu();
 
+			const useSheet = window.innerWidth <= 640 || window.innerHeight <= 520;
+			let backdrop = null;
+			if (useSheet) {
+				backdrop = document.createElement('div');
+				backdrop.className = 'import-menu-backdrop';
+				backdrop.addEventListener('click', closeImportMenu);
+				document.body.appendChild(backdrop);
+				document.body.classList.add('import-sheet-open');
+			}
+
 			const menu = document.createElement('div');
-			menu.className = 'import-menu';
+			menu.className = useSheet ? 'import-menu is-sheet' : 'import-menu';
 			menu.setAttribute('role', 'menu');
 			menu.setAttribute('aria-label', '选择导入的客户端');
+
+			const head = document.createElement('div');
+			head.className = 'import-menu-head';
+			const title = document.createElement('span');
+			title.className = 'import-menu-title';
+			title.textContent = `导入「${collectionName}」`;
+			const closeBtn = document.createElement('button');
+			closeBtn.type = 'button';
+			closeBtn.className = 'import-menu-close';
+			closeBtn.setAttribute('aria-label', '关闭导入菜单');
+			closeBtn.innerHTML = '&times;';
+			closeBtn.addEventListener('click', () => {
+				closeImportMenu();
+				anchor?.focus({ preventScroll: true });
+			});
+			head.append(title, closeBtn);
+			menu.appendChild(head);
+
+			const listContainer = document.createElement('div');
+			listContainer.className = 'import-menu-list';
+			menu.appendChild(listContainer);
 
 			const items = [];
 			const addItem = (labelText, hintText, onSelect) => {
@@ -830,7 +1130,7 @@
 				hint.textContent = hintText;
 				button.append(label, hint);
 				button.addEventListener('click', onSelect);
-				menu.appendChild(button);
+				listContainer.appendChild(button);
 				items.push(button);
 				return button;
 			};
@@ -839,6 +1139,18 @@
 				addItem(client.label, client.hint, () => {
 					closeImportMenu();
 					const url = buildSubscriptionUrl(kind, collectionId, client.id);
+					if (client.action === 'download') {
+						// 完整 QX .conf 配置直接触发下载，用户在 QX「配置文件 → 下载/导入」中使用
+						const link = document.createElement('a');
+						link.href = url;
+						link.download = `${collectionName}.conf`;
+						document.body.appendChild(link);
+						link.click();
+						link.remove();
+						const messageId = kind === 'sub' ? 'subCollectionMessage' : 'collectionMessage';
+						showMessage(messageId, '已开始下载 Quantumult X 完整配置（.conf），请在 QX 配置文件页导入', 'success');
+						return;
+					}
 					window.location.href = buildImportScheme(client.id, url, collectionName);
 				});
 			}
@@ -846,7 +1158,7 @@
 			const separator = document.createElement('div');
 			separator.className = 'import-menu-sep';
 			separator.setAttribute('role', 'separator');
-			menu.appendChild(separator);
+			listContainer.appendChild(separator);
 
 			addItem('复制 Clash 订阅链接', '手动粘贴到任意客户端', async () => {
 				closeImportMenu();
@@ -855,20 +1167,66 @@
 				showMessage(messageId, copied ? '订阅链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限', copied ? 'success' : 'error');
 			});
 
+			addItem('复制 Quantumult X 配置链接', '在 QX「配置文件 → 下载」中直接填入', async () => {
+				closeImportMenu();
+				const copied = await copyToClipboard(buildSubscriptionUrl(kind, collectionId, 'qx-conf'));
+				const messageId = kind === 'sub' ? 'subCollectionMessage' : 'collectionMessage';
+				showMessage(messageId, copied ? 'Quantumult X 完整配置链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限', copied ? 'success' : 'error');
+			});
+
+			addItem('复制 Loon 配置链接', '在 Loon 中填入配置订阅 URL', async () => {
+				closeImportMenu();
+				const copied = await copyToClipboard(buildSubscriptionUrl(kind, collectionId, 'loon'));
+				const messageId = kind === 'sub' ? 'subCollectionMessage' : 'collectionMessage';
+				showMessage(messageId, copied ? 'Loon 配置链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限', copied ? 'success' : 'error');
+			});
+
+			addItem('复制 Surge 配置链接', '在 Surge 中从 URL 下载配置', async () => {
+				closeImportMenu();
+				const copied = await copyToClipboard(buildSubscriptionUrl(kind, collectionId, 'surge'));
+				const messageId = kind === 'sub' ? 'subCollectionMessage' : 'collectionMessage';
+				showMessage(messageId, copied ? 'Surge 配置链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限', copied ? 'success' : 'error');
+			});
+
 			document.body.appendChild(menu);
 
-			// 贴住按钮下方，空间不足时向上翻转
-			const rect = anchor?.getBoundingClientRect();
-			if (rect) {
+			// 桌面端智能定位：永远限制在可视区域内，优先空间较大的一侧并动态设置 max-height 支持内部滚动
+			if (!useSheet) {
+				const rect = anchor?.getBoundingClientRect();
+				const margin = 8;
+				const viewportW = window.innerWidth;
+				const viewportH = window.innerHeight;
 				const menuRect = menu.getBoundingClientRect();
-				const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - menuRect.width - 8));
-				const flipUp = window.innerHeight - rect.bottom < menuRect.height + 12 && rect.top > menuRect.height + 12;
-				const top = flipUp ? rect.top - menuRect.height - 8 : rect.bottom + 8;
+
+				const left = rect
+					? Math.min(Math.max(margin, rect.left), Math.max(margin, viewportW - menuRect.width - margin))
+					: margin;
+
+				if (rect) {
+					const spaceBelow = viewportH - rect.bottom - margin * 2;
+					const spaceAbove = rect.top - margin * 2;
+					const placeAbove = spaceBelow < Math.min(menuRect.height, 300) && spaceAbove > spaceBelow;
+
+					if (placeAbove) {
+						const maxH = Math.max(160, spaceAbove);
+						menu.style.maxHeight = `${maxH}px`;
+						const actualH = Math.min(menuRect.height, maxH);
+						menu.style.top = `${Math.max(margin, rect.top - actualH - margin)}px`;
+					} else {
+						const maxH = Math.max(160, spaceBelow);
+						menu.style.maxHeight = `${maxH}px`;
+						const actualH = Math.min(menuRect.height, maxH);
+						const top = Math.min(rect.bottom + margin, Math.max(margin, viewportH - actualH - margin));
+						menu.style.top = `${top}px`;
+					}
+				} else {
+					menu.style.maxHeight = `${viewportH - margin * 2}px`;
+					menu.style.top = `${margin}px`;
+				}
 				menu.style.left = `${left}px`;
-				menu.style.top = `${Math.max(8, top)}px`;
 			}
 
-			activeImportMenu = { menu, anchor, items };
+			activeImportMenu = { menu, backdrop, anchor, items, useSheet };
 			items[0].focus({ preventScroll: true });
 
 			menu.addEventListener('keydown', keyEvent => {
@@ -894,74 +1252,77 @@
 			closeImportMenu();
 		});
 		document.addEventListener('keydown', event => {
-			if (event.key === 'Escape') closeImportMenu();
+			if (event.key === 'Escape') {
+				if (activeImportMenu) {
+					closeImportMenu();
+				} else if (document.getElementById('overrideEditorWrap')?.classList.contains('is-expanded')) {
+					toggleOverrideEditorExpand(false);
+				}
+			}
 		});
 		window.addEventListener('resize', closeImportMenu);
-		window.addEventListener('scroll', closeImportMenu, true);
+		window.addEventListener('scroll', event => {
+			if (!activeImportMenu) return;
+			// 菜单自身内部滚动时不要关闭菜单
+			if (activeImportMenu.menu.contains(event.target)) return;
+			if (activeImportMenu.useSheet) return;
+			closeImportMenu();
+		}, true);
 
-		// 复制集合订阅链接
-		async function copyCollectionLink(collectionId) {
-			const origin = window.location.origin;
-			const url = `${origin}/clash/proxies/${collectionId}`;
-			const copied = await copyToClipboard(url);
-			const message = copied ? '订阅链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限';
-			const type = copied ? 'success' : 'error';
-			showMessage('collectionMessage', message, type);
-		}
-
-		// 重命名集合
-		async function renameCollection(collectionId) {
-			const collection = proxyCollections.find(c => c.id === collectionId);
-			if (!collection) return;
-
-			const newName = prompt('请输入新的集合名称:', collection.name);
-			if (newName === null || newName.trim() === '') return;
-
-			try {
-				const response = await fetch('/api/proxy-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'rename', data: { id: collectionId, newName } })
-				});
-
-				const result = await response.json();
-
-				if (result.error) {
-					showMessage('collectionMessage', result.error, 'error');
-				} else {
+		// 原地重命名节点集合
+		function renameCollection(collectionId, event) {
+			const index = proxyCollections.findIndex(c => c.id === collectionId);
+			if (index === -1) return;
+			const collection = proxyCollections[index];
+			const containerEl = document.getElementById('proxyCollectionName-' + index);
+			startInlineRename({
+				containerEl,
+				currentValue: collection.name,
+				ariaLabel: '节点集合名称',
+				triggerEl: event?.currentTarget,
+				onCommit: async (newName) => {
+					const response = await fetch('/api/proxy-collections', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ action: 'rename', data: { id: collectionId, newName } })
+					});
+					const result = await response.json();
+					if (result.error) {
+						showMessage('collectionMessage', result.error, 'error');
+						return false;
+					}
 					showMessage('collectionMessage', '集合重命名成功');
-					loadProxyCollections();
+					await loadProxyCollections();
+					return true;
 				}
-			} catch (error) {
-				showMessage('collectionMessage', '重命名集合失败', 'error');
-			}
+			});
 		}
 
 		// 删除集合
-		async function deleteCollection(collectionId) {
+		function deleteCollection(collectionId) {
 			const collection = proxyCollections.find(c => c.id === collectionId);
 			if (!collection) return;
 
-			if (!confirm(`确定要删除集合 "${collection.name}" 吗？此操作不可撤销。`)) return;
+			showConfirmModal(`确定要删除集合 "${collection.name}" 吗？此操作不可撤销。`, async function () {
+				try {
+					const response = await fetch('/api/proxy-collections', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ action: 'delete', data: { id: collectionId } })
+					});
 
-			try {
-				const response = await fetch('/api/proxy-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'delete', data: { id: collectionId } })
-				});
+					const result = await response.json();
 
-				const result = await response.json();
-
-				if (result.error) {
-					showMessage('collectionMessage', result.error, 'error');
-				} else {
-					showMessage('collectionMessage', '集合删除成功');
-					loadProxyCollections();
+					if (result.error) {
+						showMessage('collectionMessage', result.error, 'error');
+					} else {
+						showMessage('collectionMessage', '集合删除成功');
+						loadProxyCollections();
+					}
+				} catch (error) {
+					showMessage('collectionMessage', '删除集合失败', 'error');
 				}
-			} catch (error) {
-				showMessage('collectionMessage', '删除集合失败', 'error');
-			}
+			});
 		}
 
 		// 管理集合中的节点
@@ -971,11 +1332,8 @@
 
 			currentManagingCollection = collection;
 
-			// 设置弹窗标题和链接
+			// 设置弹窗标题
 			document.getElementById('proxyCollectionModalTitle').textContent = `管理节点集合: ${collection.name}`;
-			const origin = window.location.origin;
-			const collectionUrl = `${origin}/clash/proxies/${collection.id}`;
-			document.getElementById('currentCollectionLink').textContent = collectionUrl;
 
 			// 清空输入框
 			document.getElementById('collectionProxyUrl').value = '';
@@ -1028,14 +1386,12 @@
 				html += '<input type="checkbox" aria-label="选择第 ' + (i + 1) + ' 个节点" class="collection-proxy-checkbox mobile-checkbox" data-index="' + i + '" onchange="syncCheckboxState(' + i + ', \'proxy\', event)">';
 				html += '</div>';
 				html += '<div class="item-info">';
-				html += '<div class="item-name">';
+				html += '<div class="item-name" id="collectionProxyName-' + i + '">';
 				html += '<span class="name-text">' + escapeHtmlText(proxy.name) + '</span>';
-				html += '<button class="btn-icon" onclick="renameCollectionProxy(' + i + ')" aria-label="重命名节点" title="重命名">✏️</button>';
+				html += '<button class="btn-icon" onclick="renameCollectionProxy(' + i + ', event)" aria-label="重命名节点" title="重命名">✏️</button>';
 				html += '</div>';
 				html += '<div class="item-details">' + escapeHtmlText(proxy.type) + ' | ';
-				html += '<span class="server-text">' + escapeHtmlText(proxy.server) + '</span>';
-				html += '<button class="btn-icon" onclick="changeProxyServer(' + i + ')" aria-label="修改服务器地址" title="修改服务器地址">🔧</button>';
-				html += ':' + escapeHtmlText(proxy.port) + '</div>';
+				html += '<span class="server-text">' + escapeHtmlText(proxy.server) + '</span>:' + escapeHtmlText(proxy.port) + '</div>';
 				html += '</div>';
 				// 删除按钮
 				html += '<button class="btn danger node-delete-btn" onclick="deleteSingleCollectionProxy(' + i + ')">删除</button>';
@@ -1233,18 +1589,6 @@
 			});
 		}
 
-		// 复制当前集合链接
-		async function copyCurrentCollectionLink() {
-			if (!currentManagingCollection) return;
-			const origin = window.location.origin;
-			const url = `${origin}/clash/proxies/${currentManagingCollection.id}`;
-			const copied = await copyToClipboard(url);
-			const message = copied ? '订阅链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限';
-			const type = copied ? 'success' : 'error';
-			showCollectionMessage(message, type);
-			if (copied) addCollectionOutput(`已复制集合订阅链接: ${url}`, 'info');
-		}
-
 		// 显示集合管理消息
 		function showCollectionMessage(message, type = 'success') {
 			// 原有的临时消息显示
@@ -1268,38 +1612,7 @@
 			}, displayTime);
 		}
 
-		// 切换集合地区下拉菜单
-		function toggleCollectionRegionDropdown() {
-			const trigger = document.querySelector('#collectionRegionSelect .select-display');
-			const open = trigger.getAttribute('aria-expanded') !== 'true';
-			setCollectionRegionDropdownOpen(open);
-			if (open) document.querySelector('#collectionRegionOptions [aria-pressed="true"]')?.focus();
-		}
-
-		// 选择集合地区选项
-		function selectCollectionRegionOption(value, text) {
-			selectedCollectionRegionValue = value;
-			const selected = document.getElementById('selectedCollectionRegion');
-			const options = document.querySelectorAll('#collectionRegionOptions .select-option');
-			const option = Array.from(options).find(item => item.dataset.value === value);
-			if (option) {
-				selected.replaceChildren(...Array.from(option.childNodes, node => node.cloneNode(true)));
-			} else {
-				selected.textContent = text ?? '';
-			}
-			options.forEach(item => item.setAttribute('aria-pressed', String(item === option)));
-			setCollectionRegionDropdownOpen(false);
-			document.querySelector('#collectionRegionSelect .select-display').focus();
-		}
-
-		function setCollectionRegionDropdownOpen(open) {
-			const display = document.querySelector('#collectionRegionSelect .select-display');
-			display.setAttribute('aria-expanded', String(open));
-			display.classList.toggle('active', open);
-			document.getElementById('collectionRegionOptions').classList.toggle('show', open);
-		}
-
-		// 向当前集合添加节点（支持链接和JSON格式自动识别）
+		// 向当前集合添加节点（统一使用多软件解析引擎：支持代理链接以及 7 种软件的完整配置或单/多节点片段自动识别）
 		async function addProxyToCurrentCollection() {
 			const collectionId = currentManagingCollection?.id;
 			if (collectionId == null) return;
@@ -1307,34 +1620,39 @@
 			if (button?.disabled) return;
 			if (!currentManagingCollection) return;
 
-			const inputContent = document.getElementById('collectionProxyUrl').value.trim();
-			if (!inputContent) {
+			const rawInput = document.getElementById('collectionProxyUrl').value;
+			if (!rawInput.trim()) {
 				showCollectionMessage('请输入节点信息', 'error');
 				return;
 			}
 
 			setButtonBusy(button, true, '添加中…');
 			try {
-				// 尝试解析输入内容，自动识别格式
-				const parsedData = parseCollectionProxyInput(inputContent, selectedCollectionRegionValue);
-
 				const response = await fetch('/api/proxy-collections', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(parsedData)
+					body: JSON.stringify({
+						action: 'importFile',
+						collectionId,
+						data: { collectionId, content: rawInput }
+					})
 				});
 
 				const result = await response.json();
 
 				if (result.error) {
 					showCollectionMessage(result.error, 'error');
+					if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
+						result.diagnostics.forEach(item => addCollectionOutput(`✗ ${item}`, 'error'));
+					}
 				} else {
 					const successCount = result.successCount || result.addedCount || 0;
+					const formatPrefix = result.formatLabel ? `[${result.formatLabel}] ` : '';
 					let message;
 					if (successCount > 0) {
-						message = `成功添加 ${successCount} 个节点`;
+						message = `${formatPrefix}成功添加 ${successCount} 个节点`;
 					} else {
-						message = '未能添加节点';
+						message = `${formatPrefix}未能添加节点`;
 					}
 
 					const skipMessages = [];
@@ -1342,13 +1660,16 @@
 						skipMessages.push(`${result.duplicateCount} 个重复节点`);
 					}
 					if (result.errorCount > 0) {
-						skipMessages.push(`${result.errorCount} 个格式错误节点`);
+						skipMessages.push(`${result.errorCount} 个无效/缺失必填项节点`);
 					}
 					if (skipMessages.length > 0) {
 						message += `，跳过 ${skipMessages.join('、')}`;
 					}
 
 					showCollectionMessage(message);
+					if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
+						result.diagnostics.forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
+					}
 
 					// 清空输入框
 					if (currentManagingCollection?.id === collectionId) document.getElementById('collectionProxyUrl').value = '';
@@ -1380,108 +1701,318 @@
 			}
 		}
 
-		// 解析集合代理输入内容，自动识别链接和JSON格式
-		function parseCollectionProxyInput(inputContent, region) {
-			const lines = inputContent.split('\n').map(line => line.trim()).filter(line => line);
-			const urlLines = [];
-			const jsonObjects = [];
-
-			for (let i = 0; i < lines.length; i++) {
-				const line = lines[i];
-				const lineNumber = i + 1;
-
-				// 检查是否是代理链接
-				if (line.match(/^(vmess|vless|ss|ssr|hysteria|hysteria2|hy2|trojan|tuic|socks5|snell|wg|wireguard|mieru|anytls|ssh|https?):\/\//)) {
-					urlLines.push(line);
-				}
-				// 检查是否是完整的单行JSON对象（支持前缀字符）
-				else {
-					// 去除行首的制表符、横杠、空格等前缀字符
-					const trimmedLine = line.replace(/^[\s\-]*/, '').trim();
-
-					if (trimmedLine.startsWith('{') && trimmedLine.endsWith('}')) {
-						try {
-							const parsed = JSON.parse(trimmedLine);
-							// 不在前端验证JSON字段完整性，交给后端处理
-							jsonObjects.push(parsed);
-						} catch (e) {
-							// JSON解析错误时，将原始字符串作为无效JSON传递给后端
-							jsonObjects.push({ _invalid: true, _originalLine: trimmedLine, _error: e.message });
+		// 从文件导入节点到当前集合
+		async function importProxyFileToCurrentCollection(file) {
+			const collectionId = currentManagingCollection?.id;
+			if (collectionId == null || !file) return;
+			const button = document.getElementById('importProxyFileBtn');
+			setButtonBusy(button, true, '导入中…');
+			try {
+				const content = await file.text();
+				const response = await fetch('/api/proxy-collections', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						action: 'importFile',
+						collectionId,
+						data: {
+							collectionId,
+							filename: file.name,
+							content
 						}
+					})
+				});
+				const result = await response.json();
+				if (result.error) {
+					showCollectionMessage(result.error, 'error');
+					if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
+						result.diagnostics.forEach(item => addCollectionOutput(`✗ ${item}`, 'error'));
 					}
-					else {
-						throw new Error(`第${lineNumber}行格式无法识别: ${line.substring(0, 50)}${line.length > 50 ? '...' : ''}`);
-					}
+					return;
 				}
-			}
+				const formatTag = result.formatLabel ? `（识别为 ${result.formatLabel}）` : '';
+				let message = `从文件 "${file.name}" 导入成功：新增 ${result.successCount || 0} 个节点${formatTag}`;
+				const skipParts = [];
+				if (result.duplicateCount > 0) skipParts.push(`${result.duplicateCount} 个重复`);
+				if (result.errorCount > 0) skipParts.push(`${result.errorCount} 个无效/缺失必填项`);
+				if (skipParts.length) message += `，跳过 ${skipParts.join('、')}`;
+				showCollectionMessage(message, 'success');
+				if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
+					result.diagnostics.forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
+				}
 
-			// 移除前端JSON字段验证，交给后端处理
+				newlyAddedCollectionProxies.clear();
+				(result.addedProxies || []).forEach(p => newlyAddedCollectionProxies.add(p.name));
 
-			// 如果同时有JSON和链接，使用混合处理
-			if (jsonObjects.length > 0 && urlLines.length > 0) {
-				return {
-					action: 'addMixedProxy',
-					collectionId: currentManagingCollection.id,
-					data: {
-						jsonProxies: jsonObjects,
-						proxyUrls: urlLines.join('\n'),
-						region
-					}
-				};
+				await loadProxyCollections();
+				if (currentManagingCollection?.id === collectionId) {
+					currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
+					renderCollectionProxies();
+				}
+			} catch (error) {
+				showCollectionMessage('读取或导入文件失败: ' + error.message, 'error');
+			} finally {
+				setButtonBusy(button, false, '选择节点文件');
 			}
-			// 如果只有JSON对象
-			else if (jsonObjects.length > 0) {
-				return {
-					action: 'addJSONProxy',
-					collectionId: currentManagingCollection.id,
-					proxies: jsonObjects,
-					data: { region }
-				};
-			}
-			// 如果只有链接格式
-			else if (urlLines.length > 0) {
-				return {
-					action: 'addProxy',
-					data: {
-						collectionId: currentManagingCollection.id,
-						proxyUrls: urlLines.join('\n'),
-						region
-					}
-				};
-			}
-
-			throw new Error('未找到有效的节点信息');
 		}
 
 
 
-		// 设置集合地区选择器
-		function setupCollectionRegionSelector() {
-			const selector = document.getElementById('collectionRegionSelect');
-			const trigger = selector.querySelector('.select-display');
-			const options = Array.from(selector.querySelectorAll('.select-option'));
-			options.forEach(option => {
-				option.addEventListener('click', () => selectCollectionRegionOption(option.dataset.value, option.textContent));
-			});
-			selector.addEventListener('keydown', event => {
-				if (trigger.getAttribute('aria-expanded') !== 'true') return;
-				if (event.key === 'Escape') {
-					event.preventDefault();
-					setCollectionRegionDropdownOpen(false);
-					trigger.focus();
-				} else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-					event.preventDefault();
-					const index = options.indexOf(event.target);
-					const offset = event.key === 'ArrowDown' ? 1 : -1;
-					options[(index + offset + options.length) % options.length]?.focus();
+		// 绑定节点文件导入与覆写配置上传的拖拽和文件选择事件
+		function setupFileImporters() {
+			const bindDropzone = (zoneId, inputId, onFile) => {
+				const zone = document.getElementById(zoneId);
+				const input = document.getElementById(inputId);
+				if (!zone || !input) return;
+
+				input.addEventListener('change', async () => {
+					const file = input.files?.[0];
+					input.value = '';
+					if (file) await onFile(file);
+				});
+
+				zone.addEventListener('dragover', e => {
+					e.preventDefault();
+					zone.classList.add('dragover');
+				});
+				zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+				zone.addEventListener('drop', async e => {
+					e.preventDefault();
+					zone.classList.remove('dragover');
+					const file = e.dataTransfer?.files?.[0];
+					if (file) await onFile(file);
+				});
+			};
+
+			bindDropzone('proxyFileDropzone', 'proxyImportFileInput', importProxyFileToCurrentCollection);
+			bindDropzone('overrideFileDropzone', 'overrideFileInput', handleOverrideFileUpload);
+		}
+
+		// ========== 全局覆写配置管理 ==========
+
+		function renderOverrideStatus(state) {
+			currentOverrideState = state;
+			const badge = document.getElementById('overrideStatusBadge');
+			const formatBadge = document.getElementById('overrideFormatBadge');
+			const summaryEl = document.getElementById('overrideSummaryText');
+			const warningsBox = document.getElementById('overrideWarningsBox');
+			const warningsList = document.getElementById('overrideWarningsList');
+
+			if (badge) {
+				badge.textContent = state.isCustom ? '自定义覆写已生效' : '使用默认配置';
+				badge.classList.toggle('default', !state.isCustom);
+			}
+			if (formatBadge) {
+				const label = state.formatLabel || state.sourceFormat || 'Mihomo';
+				formatBadge.textContent = `格式：${label}${state.filename ? ` · ${state.filename}` : ''}`;
+			}
+			if (summaryEl && state.summary) {
+				const timeText = state.updatedAt ? ` · 更新于 ${new Date(state.updatedAt).toLocaleString()}` : '';
+				summaryEl.textContent = `策略组 ${state.summary.proxyGroups} 个 · 规则集 ${state.summary.ruleProviders} 个 · 规则 ${state.summary.rules} 条${timeText}`;
+			}
+			if (warningsBox && warningsList) {
+				const warnings = Array.isArray(state.warnings) ? state.warnings : [];
+				if (warnings.length > 0) {
+					warningsList.replaceChildren(...warnings.map(text => {
+						const li = document.createElement('li');
+						li.textContent = text;
+						return li;
+					}));
+					warningsBox.hidden = false;
+				} else {
+					warningsBox.hidden = true;
+					warningsList.replaceChildren();
+				}
+			}
+		}
+
+		function updateOverrideEditorStats() {
+			const editor = document.getElementById('overrideConfigEditor');
+			const statsEl = document.getElementById('overrideEditorStats');
+			if (!editor || !statsEl) return;
+			const text = editor.value || '';
+			const lines = text ? text.split(/\r?\n/).length : 0;
+			statsEl.textContent = `${lines} 行 · ${text.length} 字符`;
+		}
+
+		function toggleOverrideEditorExpand(forceState) {
+			const wrap = document.getElementById('overrideEditorWrap');
+			const btn = document.getElementById('toggleOverrideExpandBtn');
+			const editor = document.getElementById('overrideConfigEditor');
+			const modeEl = document.getElementById('overrideEditorMode');
+			const helpEl = document.getElementById('overrideEditorHelp');
+			if (!wrap || !btn) return;
+			const nextExpanded = typeof forceState === 'boolean' ? forceState : !wrap.classList.contains('is-expanded');
+			wrap.classList.toggle('is-expanded', nextExpanded);
+			document.body.classList.toggle('editor-expanded', nextExpanded);
+			btn.textContent = nextExpanded ? '收起编辑框 (Esc)' : '编辑覆写';
+			btn.setAttribute('aria-expanded', String(nextExpanded));
+			if (editor) {
+				editor.readOnly = !nextExpanded;
+				editor.setAttribute('aria-readonly', String(!nextExpanded));
+			}
+			if (modeEl) modeEl.textContent = nextExpanded ? '编辑模式' : '预览模式';
+			if (helpEl) {
+				helpEl.textContent = nextExpanded
+					? '当前为编辑模式，可直接修改或粘贴覆写配置，按 Esc 或点击右上角按钮可收起。'
+					: '当前为只读预览，点击右上角「编辑覆写」后即可编辑。';
+			}
+			if (nextExpanded) editor?.focus();
+		}
+
+		async function loadOverrideConfig() {
+			const editor = document.getElementById('overrideConfigEditor');
+			if (!editor) return;
+			if (!editor.dataset.statsBound) {
+				editor.addEventListener('input', updateOverrideEditorStats);
+				editor.dataset.statsBound = '1';
+			}
+			try {
+				const response = await fetch('/api/override-config');
+				if (!response.ok) throw new Error('HTTP ' + response.status);
+				const data = await response.json();
+				editor.value = data.rawContent || data.defaultContent || '';
+				updateOverrideEditorStats();
+				renderOverrideStatus(data);
+			} catch (error) {
+				console.error('加载覆写配置失败:', error);
+				showMessage('overrideMessage', '加载覆写配置失败，请刷新重试', 'error');
+			}
+		}
+
+		async function handleOverrideFileUpload(file) {
+			if (!file) return;
+			try {
+				const content = await file.text();
+				const editor = document.getElementById('overrideConfigEditor');
+				editor.value = content;
+				editor.dataset.filename = file.name;
+				updateOverrideEditorStats();
+				document.getElementById('overrideFormatHint').value = 'auto';
+				await detectOverrideConfig(file.name);
+			} catch (error) {
+				showMessage('overrideMessage', '读取配置文件失败: ' + error.message, 'error');
+			}
+		}
+
+		async function detectOverrideConfig(overrideFilename) {
+			const editor = document.getElementById('overrideConfigEditor');
+			const content = editor?.value || '';
+			const filename = typeof overrideFilename === 'string' ? overrideFilename : (editor?.dataset?.filename || '');
+			const format = document.getElementById('overrideFormatHint')?.value || 'auto';
+			if (!content.trim()) {
+				showMessage('overrideMessage', '请先粘贴或上传覆写配置内容', 'error');
+				return;
+			}
+			const btn = document.getElementById('detectOverrideBtn');
+			setButtonBusy(btn, true, '识别中…');
+			try {
+				const response = await fetch('/api/override-config', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ action: 'detect', data: { content, filename, format } })
+				});
+				const result = await response.json();
+				if (result.error) {
+					showMessage('overrideMessage', result.error, 'error');
+					return;
+				}
+				renderOverrideStatus({
+					...(currentOverrideState || {}),
+					sourceFormat: result.detectedFormat,
+					formatLabel: result.formatLabel,
+					filename: filename || currentOverrideState?.filename || null,
+					summary: result.summary,
+					warnings: result.warnings
+				});
+				showMessage('overrideMessage', `识别为 ${result.formatLabel}（策略组 ${result.summary.proxyGroups} 个，规则 ${result.summary.rules} 条），点击「保存并同步应用」即可生效`, 'info');
+			} catch (error) {
+				showMessage('overrideMessage', '识别覆写配置失败: ' + error.message, 'error');
+			} finally {
+				setButtonBusy(btn, false, '识别预览');
+			}
+		}
+
+		async function saveOverrideConfig() {
+			const editor = document.getElementById('overrideConfigEditor');
+			const content = editor?.value || '';
+			const filename = editor?.dataset?.filename || '';
+			const format = document.getElementById('overrideFormatHint')?.value || 'auto';
+			if (!content.trim()) {
+				showMessage('overrideMessage', '覆写配置内容不能为空', 'error');
+				return;
+			}
+			const btn = document.getElementById('saveOverrideBtn');
+			setButtonBusy(btn, true, '保存中…');
+			try {
+				const response = await fetch('/api/override-config', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ action: 'save', data: { content, filename, format } })
+				});
+				const result = await response.json();
+				if (result.error) {
+					showMessage('overrideMessage', result.error, 'error');
+					return;
+				}
+				showMessage('overrideMessage', result.message || '覆写配置已保存并同步生效', 'success');
+				if (document.getElementById('overrideEditorWrap')?.classList.contains('is-expanded')) {
+					toggleOverrideEditorExpand(false);
+				}
+				await loadOverrideConfig();
+			} catch (error) {
+				showMessage('overrideMessage', '保存覆写配置失败: ' + error.message, 'error');
+			} finally {
+				setButtonBusy(btn, false, '保存并同步应用');
+			}
+		}
+
+		async function resetOverrideConfig() {
+			showConfirmModal('确定要恢复默认配置吗？恢复后所有节点集合与订阅集合将立即切换回系统内置策略。', async function () {
+				const btn = document.getElementById('resetOverrideBtn');
+				setButtonBusy(btn, true, '恢复中…');
+				try {
+					const response = await fetch('/api/override-config', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ action: 'reset' })
+					});
+					const result = await response.json();
+					if (result.error) {
+						showMessage('overrideMessage', result.error, 'error');
+						return;
+					}
+					const editor = document.getElementById('overrideConfigEditor');
+					if (editor) delete editor.dataset.filename;
+					document.getElementById('overrideFormatHint').value = 'auto';
+					showMessage('overrideMessage', result.message || '已恢复默认配置', 'success');
+					await loadOverrideConfig();
+				} catch (error) {
+					showMessage('overrideMessage', '恢复默认配置失败: ' + error.message, 'error');
+				} finally {
+					setButtonBusy(btn, false, '恢复默认配置');
 				}
 			});
-			selector.addEventListener('focusout', event => {
-				if (!selector.contains(event.relatedTarget)) setCollectionRegionDropdownOpen(false);
-			});
-			document.addEventListener('click', event => {
-				if (!selector.contains(event.target)) setCollectionRegionDropdownOpen(false);
-			});
+		}
+
+		function downloadCurrentOverrideConfig() {
+			const content = document.getElementById('overrideConfigEditor')?.value || '';
+			if (!content.trim()) {
+				showMessage('overrideMessage', '当前配置内容为空，无法下载', 'error');
+				return;
+			}
+			const extMap = { singbox: '.json', loon: '.conf', surge: '.conf', qx: '.conf', shadowrocket: '.conf', stash: '.yaml', mihomo: '.yaml' };
+			const fmt = currentOverrideState?.sourceFormat || 'mihomo';
+			const filename = currentOverrideState?.filename || `clash-sub-override${extMap[fmt] || '.yaml'}`;
+			const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = filename;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
 		}
 
 		// 加载订阅集合列表
@@ -1527,18 +2058,17 @@
 
 				html += '<div class="list-item" data-index="' + i + '">';
 				html += '<div class="item-info">';
-				html += '<div class="item-name">' + escapeHtmlText(collection.name) + '</div>';
+				html += '<div class="item-name" id="subCollectionName-' + i + '"><span class="name-text">' + escapeHtmlText(collection.name) + '</span></div>';
 				html += '<div class="item-details">订阅数量: ' + subCount + ' | 前缀功能: <span class="' + prefixClass + '">' + prefixStatus + '</span></div>';
 				html += '<div class="item-details item-link">订阅链接: ' + escapeHtmlText(collectionUrl) + '</div>';
 				html += '</div>';
 				html += '<div class="item-actions">';
 				html += '<div class="item-actions-row-1">';
 				html += '<button class="btn clash-import" data-action="openImportMenu" data-kind="sub" aria-haspopup="menu">导入软件</button>';
-				html += '<button class="btn" data-action="copySubCollectionLink">复制链接</button>';
-				html += '<button class="btn" data-action="renameSubCollection">重命名</button>';
+				html += '<button class="btn" data-action="manageSubCollection">管理订阅</button>';
 				html += '</div>';
 				html += '<div class="item-actions-row-2">';
-				html += '<button class="btn" data-action="manageSubCollection">管理订阅</button>';
+				html += '<button class="btn" data-action="renameSubCollection">重命名</button>';
 				html += '<button class="btn ' + prefixClass + '" data-action="toggleSubCollectionPrefix">' + (enablePrefix ? '关闭前缀' : '开启前缀') + '</button>';
 				html += '<button class="btn danger" data-action="deleteSubCollection">删除</button>';
 				html += '</div>';
@@ -1546,7 +2076,7 @@
 				html += '</div>';
 			}
 			listEl.innerHTML = html;
-			const actions = { openImportMenu, copySubCollectionLink, renameSubCollection, manageSubCollection, toggleSubCollectionPrefix, deleteSubCollection };
+			const actions = { openImportMenu, renameSubCollection, manageSubCollection, toggleSubCollectionPrefix, deleteSubCollection };
 			listEl.querySelectorAll('[data-action]').forEach(button => {
 				const collection = subCollections[Number(button.closest('[data-index]').dataset.index)];
 				button.addEventListener('click', event => actions[button.dataset.action](collection.id, event, 'sub'));
@@ -1554,98 +2084,66 @@
 		}
 
 		// 创建新的订阅集合
-		async function createSubCollection(event) {
+		function createSubCollection(event) {
 			const button = event?.currentTarget;
 			if (button?.disabled) return;
-			const name = prompt('请输入集合名称（留空使用默认名称）:');
-			if (name === null) return; // 用户取消
-
-			setButtonBusy(button, true, '创建中…');
-			try {
-				const response = await fetch('/api/sub-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'create', data: { name } })
-				});
-
-				const result = await response.json();
-
-				if (result.error) {
-					showMessage('subCollectionMessage', result.error, 'error');
-				} else {
-					showMessage('subCollectionMessage', '订阅集合创建成功');
-					loadSubCollections();
-				}
-			} catch (error) {
-				showMessage('subCollectionMessage', '创建订阅集合失败', 'error');
-			} finally {
-				setButtonBusy(button, false, '创建新集合');
-			}
+			openCreateCollectionModal('sub', button);
 		}
 
-		// 复制集合订阅链接
-		async function copySubCollectionLink(collectionId) {
-			const origin = window.location.origin;
-			const url = `${origin}/clash/submerge/${collectionId}`;
-			const copied = await copyToClipboard(url);
-			const message = copied ? '订阅链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限';
-			const type = copied ? 'success' : 'error';
-			showMessage('subCollectionMessage', message, type);
-		}
-
-		// 重命名订阅集合
-		async function renameSubCollection(collectionId) {
-			const collection = subCollections.find(c => c.id === collectionId);
-			if (!collection) return;
-
-			const newName = prompt('请输入新的集合名称:', collection.name);
-			if (newName === null || newName.trim() === '') return;
-
-			try {
-				const response = await fetch('/api/sub-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'rename', data: { id: collectionId, newName } })
-				});
-
-				const result = await response.json();
-
-				if (result.error) {
-					showMessage('subCollectionMessage', result.error, 'error');
-				} else {
+		// 原地重命名订阅集合
+		function renameSubCollection(collectionId, event) {
+			const index = subCollections.findIndex(c => c.id === collectionId);
+			if (index === -1) return;
+			const collection = subCollections[index];
+			const containerEl = document.getElementById('subCollectionName-' + index);
+			startInlineRename({
+				containerEl,
+				currentValue: collection.name,
+				ariaLabel: '订阅集合名称',
+				triggerEl: event?.currentTarget,
+				onCommit: async (newName) => {
+					const response = await fetch('/api/sub-collections', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ action: 'rename', data: { id: collectionId, newName } })
+					});
+					const result = await response.json();
+					if (result.error) {
+						showMessage('subCollectionMessage', result.error, 'error');
+						return false;
+					}
 					showMessage('subCollectionMessage', '集合重命名成功');
-					loadSubCollections();
+					await loadSubCollections();
+					return true;
 				}
-			} catch (error) {
-				showMessage('subCollectionMessage', '重命名集合失败', 'error');
-			}
+			});
 		}
 
 		// 删除订阅集合
-		async function deleteSubCollection(collectionId) {
+		function deleteSubCollection(collectionId) {
 			const collection = subCollections.find(c => c.id === collectionId);
 			if (!collection) return;
 
-			if (!confirm(`确定要删除集合 "${collection.name}" 吗？此操作不可撤销。`)) return;
+			showConfirmModal(`确定要删除集合 "${collection.name}" 吗？此操作不可撤销。`, async function () {
+				try {
+					const response = await fetch('/api/sub-collections', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ action: 'delete', data: { id: collectionId } })
+					});
 
-			try {
-				const response = await fetch('/api/sub-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'delete', data: { id: collectionId } })
-				});
+					const result = await response.json();
 
-				const result = await response.json();
-
-				if (result.error) {
-					showMessage('subCollectionMessage', result.error, 'error');
-				} else {
-					showMessage('subCollectionMessage', '集合删除成功');
-					loadSubCollections();
+					if (result.error) {
+						showMessage('subCollectionMessage', result.error, 'error');
+					} else {
+						showMessage('subCollectionMessage', '集合删除成功');
+						loadSubCollections();
+					}
+				} catch (error) {
+					showMessage('subCollectionMessage', '删除集合失败', 'error');
 				}
-			} catch (error) {
-				showMessage('subCollectionMessage', '删除集合失败', 'error');
-			}
+			});
 		}
 
 
@@ -1683,11 +2181,8 @@
 
 			currentManagingSubCollection = collection;
 
-			// 设置弹窗标题和链接
+			// 设置弹窗标题
 			document.getElementById('subCollectionModalTitle').textContent = `管理订阅集合: ${collection.name}`;
-			const origin = window.location.origin;
-			const collectionUrl = `${origin}/clash/submerge/${collection.id}`;
-			document.getElementById('currentSubCollectionLink').textContent = collectionUrl;
 
 			// 清空输入框
 			document.getElementById('collectionSubUrl').value = '';
@@ -1755,15 +2250,40 @@
 			return suffix ? `${baseName} ${suffix}` : baseName;
 		}
 
-		// 解析流量值（支持GB、MB等单位）
+		// 解析流量值（支持 GiB/GB、MiB/MB、KiB/KB、TiB/TB、B 等单位）
 		function parseTrafficValue(str) {
-			const match = str.match(/([\d.]+)\s*([KMGT]?B)/i);
+			const match = String(str || '').match(/([\d.]+)\s*([KMGT]?i?B)/i);
 			if (!match) return 0;
 
 			const value = parseFloat(match[1]);
-			const unit = match[2].toUpperCase();
+			const unit = match[2].toUpperCase().replace('IB', 'B');
 			const multipliers = { 'B': 1, 'KB': 1024, 'MB': 1024 * 1024, 'GB': 1024 * 1024 * 1024, 'TB': 1024 * 1024 * 1024 * 1024 };
 			return value * (multipliers[unit] || 1);
+		}
+
+		// 解析到期文本，计算展示文案与临期/过期状态
+		function parseExpireMeta(expireText) {
+			const raw = String(expireText || '').trim();
+			if (!raw) return null;
+			const dateMatch = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
+			if (!dateMatch) {
+				return { label: raw, badge: '', tone: '' };
+			}
+			const dateStr = `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
+			const target = new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]));
+			const now = new Date();
+			const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+			const diffDays = Math.ceil((target.getTime() - today.getTime()) / 86400000);
+			if (diffDays < 0) {
+				return { label: dateStr, badge: '已过期', tone: 'is-expired' };
+			}
+			if (diffDays === 0) {
+				return { label: dateStr, badge: '今日到期', tone: 'is-soon' };
+			}
+			if (diffDays <= 7) {
+				return { label: dateStr, badge: `剩余 ${diffDays} 天`, tone: 'is-soon' };
+			}
+			return { label: `${dateStr} 到期`, badge: '', tone: '' };
 		}
 
 		// 渲染集合中的订阅列表
@@ -1787,6 +2307,9 @@
 				const sub = subscriptions[i];
 				const fullName = subscriptionNames[i] || ('订阅' + (i + 1));
 				const parsed = parseSubscriptionName(fullName);
+				const expireMeta = parseExpireMeta(parsed.expire);
+				const hasTraffic = Boolean(parsed.traffic && parsed.traffic.trim());
+				const hasExpire = Boolean(expireMeta);
 				const isNewlyAdded = newlyAddedCollectionSubscriptions.has(fullName);
 				const highlightClass = isNewlyAdded ? ' newly-added' : '';
 
@@ -1808,23 +2331,28 @@
 				html += '</div>';
 				html += '<div class="item-details">' + escapeHtmlText(sub) + '</div>';
 
-				// 流量和到期信息区域
-				if (parsed.traffic || parsed.expire) {
+				// 流量额度与到期信息区域（无信息时不渲染）
+				if (hasTraffic || hasExpire) {
 					html += '<div class="subscription-meta">';
 
-					// 流量信息
-					if (parsed.traffic) {
-						html += '<div class="traffic-info">';
-						html += '<span class="traffic-label">📊 流量:</span>';
-						html += '<span class="traffic-value">' + escapeHtmlText(parsed.traffic) + '</span>';
+					if (hasTraffic) {
+						const pct = parsed.total > 0 ? Math.round(parsed.percentage) : null;
+						const quotaTone = pct !== null ? (pct >= 90 ? ' is-danger' : (pct >= 75 ? ' is-warn' : '')) : '';
+						html += '<div class="sub-quota-card' + quotaTone + '">';
+						html += '<div class="sub-quota-row">';
+						html += '<span class="sub-quota-label">已用流量</span>';
+						html += '<span class="sub-quota-value">' + escapeHtmlText(parsed.traffic) + (pct !== null ? ' (' + pct + '%)' : '') + '</span>';
+						html += '</div>';
+						if (pct !== null) {
+							html += '<div class="sub-quota-bar" aria-hidden="true"><span class="sub-quota-fill" style="width:' + pct + '%"></span></div>';
+						}
 						html += '</div>';
 					}
 
-					// 到期时间
-					if (parsed.expire) {
-						html += '<div class="expire-info">';
-						html += '<span class="expire-label">⏰</span>';
-						html += '<span class="expire-value">' + escapeHtmlText(parsed.expire) + '</span>';
+					if (hasExpire) {
+						html += '<div class="sub-expire-pill' + (expireMeta.tone ? ' ' + expireMeta.tone : '') + '">';
+						html += '<span class="sub-expire-tag">到期</span>';
+						html += '<span>' + escapeHtmlText(expireMeta.label) + (expireMeta.badge ? ' · ' + escapeHtmlText(expireMeta.badge) : '') + '</span>';
 						html += '</div>';
 					}
 
@@ -1992,17 +2520,6 @@
 			});
 		}
 
-		// 复制当前订阅集合链接
-		async function copyCurrentSubCollectionLink() {
-			if (!currentManagingSubCollection) return;
-			const origin = window.location.origin;
-			const url = `${origin}/clash/submerge/${currentManagingSubCollection.id}`;
-			const copied = await copyToClipboard(url);
-			const message = copied ? '订阅链接已复制到剪贴板' : '复制失败，请检查浏览器剪贴板权限';
-			const type = copied ? 'success' : 'error';
-			showCollectionSubMessage(message, type);
-		}
-
 		// 显示订阅集合管理消息
 		function showCollectionSubMessage(message, type = 'success') {
 			const messageEl = document.getElementById('collectionSubMessage');
@@ -2010,16 +2527,7 @@
 			messageEl.className = 'message ' + type;
 			messageEl.style.display = 'block';
 
-			let displayTime;
-			if (type === 'error') {
-				displayTime = 8000;
-			} else if (message.includes('活跃检测完成') && message.includes('移除的订阅')) {
-				displayTime = 15000;
-			} else if (message.includes('活跃检测完成')) {
-				displayTime = 8000;
-			} else {
-				displayTime = 3000;
-			}
+			const displayTime = type === 'error' ? 8000 : 3000;
 
 			setTimeout(() => {
 				messageEl.style.display = 'none';
@@ -2215,104 +2723,6 @@
 			});
 		}
 
-		// 当前集合的活跃检测
-		async function activeDetectionForCurrentCollection() {
-			const collectionId = currentManagingSubCollection?.id;
-			if (collectionId == null) return;
-			if (!currentManagingSubCollection) return;
-
-			const subscriptions = currentManagingSubCollection.subscriptions;
-			if (subscriptions.length === 0) {
-				showCollectionSubMessage('没有订阅可以检测', 'error');
-				return;
-			}
-
-			const btn = document.getElementById('currentCollectionActiveDetectionBtn');
-
-			// 禁用按钮并清空操作日志
-			if (btn.disabled) return;
-			setButtonBusy(btn, true, '检测中…');
-			document.getElementById('collectionSubMessage').style.display = 'none';
-			clearCollectionSubOutput();
-			addCollectionSubOutput(`开始活跃检测集合: ${currentManagingSubCollection.name}，共 ${subscriptions.length} 个订阅`);
-
-			try {
-				// 准备检测数据
-				const results = subscriptions.map((url, index) => ({
-					url: url,
-					name: currentManagingSubCollection.subscriptionNames[index] || `订阅${index + 1}`,
-					index: index
-				}));
-
-				// 发送批量检测请求
-				const response = await fetch('/api/sub-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						action: 'activeDetection',
-						data: {
-							collectionId,
-							results: results
-						}
-					})
-				});
-
-				addCollectionSubOutput('检测完成，正在处理结果...');
-				const result = await response.json();
-
-				if (result.error) {
-					addCollectionSubOutput(`检测失败: ${result.error}`, 'error');
-					showCollectionSubMessage(result.error, 'error');
-				} else {
-					// 处理检测结果
-					const removedSubscriptions = result.removedSubscriptions || [];
-					const totalChecked = result.totalChecked || 0;
-					const totalRemoved = removedSubscriptions.length;
-
-					let message = `活跃检测完成！检测了 ${totalChecked} 个订阅`;
-
-					// 添加检测完成日志
-					addCollectionSubOutput(`✓ 检测完成: ${totalChecked} 个订阅`, 'success');
-
-					if (totalRemoved > 0) {
-						message += `，移除了 ${totalRemoved} 个无效订阅`;
-						addCollectionSubOutput(`✗ 移除无效: ${totalRemoved} 个订阅`, 'error');
-
-						// 显示移除的订阅详情
-						const removedDetails = removedSubscriptions.map(sub =>
-							`• ${sub.name}: ${sub.reason}`
-						).join('\n');
-
-						message += `\n\n移除的订阅:\n${removedDetails}`;
-
-						// 添加移除详情到日志
-						removedSubscriptions.forEach((sub, index) => {
-							addCollectionSubOutput(`  ${index + 1}. ${sub.name}`, 'error');
-							addCollectionSubOutput(`     原因: ${sub.reason}`, 'error');
-						});
-					} else {
-						message += '，所有订阅都是有效的';
-						addCollectionSubOutput('✓ 所有订阅都有效', 'success');
-					}
-
-					showCollectionSubMessage(message, totalRemoved > 0 ? 'info' : 'success');
-
-					// 重新加载集合数据并渲染
-					await loadSubCollections();
-					if (currentManagingSubCollection?.id === collectionId) {
-						currentManagingSubCollection = subCollections.find(c => c.id === collectionId) || currentManagingSubCollection;
-						renderCollectionSubscriptions();
-					}
-				}
-			} catch (error) {
-				addCollectionSubOutput(`活跃检测失败: ${error.message}`, 'error');
-				showCollectionSubMessage('活跃检测失败: ' + error.message, 'error');
-			} finally {
-				// 恢复按钮状态
-				setButtonBusy(btn, false, '活跃检测');
-			}
-		}
-
 		// 复制链接
 		function copyLink(elementId) {
 			const linkElement = document.getElementById(elementId);
@@ -2500,94 +2910,44 @@
 			});
 		}
 
-		// 重命名集合节点
-		async function renameCollectionProxy(index) {
+		// 原地重命名集合中的节点
+		function renameCollectionProxy(index, event) {
 			const collectionId = currentManagingCollection?.id;
-			if (collectionId == null) return;
-			if (!currentManagingCollection) return;
+			if (collectionId == null || !currentManagingCollection) return;
 
 			const proxy = currentManagingCollection.proxies[index];
 			if (!proxy) return;
 
-			const newName = prompt('请输入新的节点名称:', proxy.name);
-			if (!newName || newName === proxy.name) return;
-
-			try {
-				const response = await fetch('/api/proxy-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						action: 'updateProxyName',
-						data: {
-							collectionId,
-							index: index,
-							newName: newName
-						}
-					})
-				});
-
-				const result = await response.json();
-				if (result.success) {
+			const containerEl = document.getElementById('collectionProxyName-' + index);
+			startInlineRename({
+				containerEl,
+				currentValue: proxy.name,
+				ariaLabel: '节点名称',
+				triggerEl: event?.currentTarget,
+				onCommit: async (newName) => {
+					const response = await fetch('/api/proxy-collections', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							action: 'updateProxyName',
+							data: { collectionId, index, newName }
+						})
+					});
+					const result = await response.json();
+					if (!result.success) {
+						showCollectionMessage(result.error || '重命名失败', 'error');
+						return false;
+					}
 					showCollectionMessage(`节点已重命名: ${proxy.name} → ${newName}`, 'success');
 					addCollectionOutput(`✓ 重命名节点: ${proxy.name} → ${newName}`, 'success');
-
-					// 重新加载集合数据并渲染
 					await loadProxyCollections();
 					if (currentManagingCollection?.id === collectionId) {
 						currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
 						renderCollectionProxies();
 					}
-				} else {
-					showCollectionMessage(result.error || '重命名失败', 'error');
+					return true;
 				}
-			} catch (error) {
-				showCollectionMessage('重命名节点失败', 'error');
-			}
-		}
-
-		// 修改集合节点IP
-		async function changeProxyServer(index) {
-			const collectionId = currentManagingCollection?.id;
-			if (collectionId == null) return;
-			if (!currentManagingCollection) return;
-
-			const proxy = currentManagingCollection.proxies[index];
-			if (!proxy) return;
-
-			const newServer = prompt('请输入新的服务器地址 (IP或域名):', proxy.server);
-			if (!newServer || newServer === proxy.server) return;
-
-			try {
-				const response = await fetch('/api/proxy-collections', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						action: 'updateProxyServer',
-						data: {
-							collectionId,
-							index: index,
-							newServer: newServer
-						}
-					})
-				});
-
-				const result = await response.json();
-				if (result.success) {
-					showCollectionMessage(`节点服务器已更新: ${proxy.server} → ${newServer}`, 'success');
-					addCollectionOutput(`✓ 更新服务器: ${proxy.name} (${proxy.server} → ${newServer})`, 'success');
-
-					// 重新加载集合数据并渲染
-					await loadProxyCollections();
-					if (currentManagingCollection?.id === collectionId) {
-						currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
-						renderCollectionProxies();
-					}
-				} else {
-					showCollectionMessage(result.error || '更新服务器失败', 'error');
-				}
-			} catch (error) {
-				showCollectionMessage('更新服务器失败', 'error');
-			}
+			});
 		}
 
 		// 删除单个集合订阅

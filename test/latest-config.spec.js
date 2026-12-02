@@ -108,12 +108,22 @@ describe('latest configuration factories', () => {
       url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs',
       path: './ruleset/google_domain.mrs'
     });
-    expect(buildRules('节点选择').slice(0, 3)).toEqual([
+    const customRules = buildRules('节点选择');
+    expect(customRules.slice(0, 3)).toEqual([
+      'RULE-SET,private_domain,DIRECT',
+      'RULE-SET,private_ip,DIRECT,no-resolve',
+      'DOMAIN-SUFFIX,yfjc.xyz,DIRECT'
+    ]);
+    const idcIdx = customRules.indexOf('DOMAIN-SUFFIX,idcflare.com,Linux DO');
+    expect(customRules[idcIdx + 1]).toBe('DOMAIN-SUFFIX,deepseek.com,DeepSeek');
+    const adsIdx = customRules.indexOf('RULE-SET,advertising_ads,REJECT');
+    expect(customRules.slice(adsIdx, adsIdx + 4)).toEqual([
+      'RULE-SET,advertising_ads,REJECT',
       'RULE-SET,google_domain,Google',
       'RULE-SET,google_ip,Google,no-resolve',
-      'DOMAIN-SUFFIX,deepseek.com,DeepSeek'
+      'RULE-SET,ai,AI服务'
     ]);
-    expect(buildRules('节点选择').at(-1)).toBe('MATCH,节点选择');
+    expect(customRules.at(-1)).toBe('MATCH,节点选择');
     expect(Object.values(buildRuleProviders('节点选择')).every(provider => provider.proxy === '♻️ 自动选择')).toBe(true);
     expect(providers['geolocation-!cn']).toMatchObject({
       type: 'http', behavior: 'domain', format: 'mrs',
@@ -145,13 +155,22 @@ describe('latest configuration factories', () => {
     for (const rule of googleApiRules) {
       expect(buildRules().indexOf(rule)).toBeLessThan(buildRules().indexOf('RULE-SET,cn_domain,DIRECT'));
     }
-    expect(buildRules().slice(0, 6)).toEqual([
-      'RULE-SET,google_domain,Google',
-      'RULE-SET,google_ip,Google,no-resolve',
-      'DOMAIN-SUFFIX,deepseek.com,DeepSeek',
+    expect(buildRules().slice(0, 8)).toEqual([
       'RULE-SET,private_domain,DIRECT',
       'RULE-SET,private_ip,DIRECT,no-resolve',
-      'DOMAIN-SUFFIX,yfjc.xyz,DIRECT'
+      'DOMAIN-SUFFIX,yfjc.xyz,DIRECT',
+      'DOMAIN-SUFFIX,anyrouter.top,DIRECT',
+      'DOMAIN-SUFFIX,cdn.bcebos.com,DIRECT',
+      'DOMAIN-SUFFIX,linux.do,Linux DO',
+      'DOMAIN-SUFFIX,idcflare.com,Linux DO',
+      'DOMAIN-SUFFIX,deepseek.com,DeepSeek'
+    ]);
+    const adsIndex = buildRules().indexOf('RULE-SET,advertising_ads,REJECT');
+    expect(buildRules().slice(adsIndex, adsIndex + 4)).toEqual([
+      'RULE-SET,advertising_ads,REJECT',
+      'RULE-SET,google_domain,Google',
+      'RULE-SET,google_ip,Google,no-resolve',
+      'RULE-SET,ai,AI服务'
     ]);
     expect(buildRules().at(-1)).toBe('MATCH,🚀 默认代理');
     expect(buildRules()).not.toContain('IP-CIDR6,::/0,DIRECT,no-resolve');
@@ -267,7 +286,7 @@ describe('client format regression boundaries', () => {
     expect(tun.config.route.final).toBe('🚀 默认代理');
   });
 
-  it('keeps Quantumult X RULE-SET degradation limited to its supported inline rule subset', () => {
+  it('translates Quantumult X RULE-SETs to filter_remote and expands private rules inline', () => {
     const config = syntheticConfig({
       proxies: [sampleProxy('qx compatible')],
       'proxy-groups': [{ name: '🚀 默认代理', type: 'select', proxies: ['DIRECT'] }],
@@ -282,13 +301,16 @@ describe('client format regression boundaries', () => {
       ]
     });
     const result = toQuantumultXConfig('qx', config, { part: 'rules' });
+    expect(result.text).toContain('[filter_remote]');
+    expect(result.text).toContain('AWAvenue-Ads-Rule-QuantumultX.list, tag=AWAvenue Ads, force-policy=reject');
+    expect(result.text).toContain('host-suffix, lan, direct');
+    expect(result.text).toContain('host-suffix, local, direct');
     expect(result.text).toContain('host-suffix, example.com, direct');
     expect(result.text).toContain('ip-cidr, 192.0.2.0/24, direct, no-resolve');
     expect(result.text).toContain('geoip, cn, direct');
-    expect(result.text).toContain('final, 默认代理');
-    expect(result.text).not.toContain('advertising_ads');
-    expect(result.text).not.toContain('private_domain');
+    expect(result.text).toContain('final, 🚀 默认代理');
     expect(result.text).not.toContain('PROCESS-NAME');
-    expect(result.ruleCount).toBe(4);
+    expect(result.remoteRuleCount).toBe(1);
+    expect(result.ruleCount).toBe(6);
   });
 });

@@ -1,15 +1,9 @@
-import { normalizeTarget, renderClientFormat, withGroupHealthCheck } from '../client-formats.js';
 import { getProxyCollections } from '../collections/proxies.js';
 import { sortProxiesByRegion } from '../utils/regions.js';
-import { convertToYAML } from '../utils/yaml.js';
-import { buildProxyDNS } from './dns.js';
-import { buildGlobalOptions } from './global-options.js';
-import { buildProxyGroups } from './proxy-groups.js';
-import { buildRuleProviders } from './rule-providers.js';
-import { buildRules } from './rules.js';
+import { assembleCollectionConfig } from './shared-template.js';
 
-// 生成特定节点集合的配置
-async function generateProxyCollectionConfig(collectionId, env, target, part, tun, profile) {
+// 生成特定节点集合的配置（与订阅集合共用同一份全局配置模板）
+async function generateProxyCollectionConfig(collectionId, env, target, part, tun, profile, remote, remoteTag) {
 	try {
 		const collections = await getProxyCollections(env);
 		const collection = collections.find(c => c.id === collectionId);
@@ -27,30 +21,13 @@ async function generateProxyCollectionConfig(collectionId, env, target, part, tu
 		// 对节点进行排序 - 使用统一的排序逻辑
 		sortProxiesByRegion(proxies);
 
-		const config = {
-			...buildGlobalOptions(),
-			dns: buildProxyDNS(),
-			proxies: proxies,
-			'proxy-groups': buildProxyGroups(),
-			'rule-providers': buildRuleProviders(),
-			rules: buildRules('🚀 默认代理')
-		};
-
-		withGroupHealthCheck(config['proxy-groups']);
-
-		const resolvedTarget = normalizeTarget(target);
-		if (resolvedTarget !== 'clash') {
-			return renderClientFormat(resolvedTarget, collection.name, config, {}, { part, tun: tun === '1' || tun === 'true', profile });
-		}
-
-		const yamlContent = convertToYAML(config);
-
-		return new Response(yamlContent, {
-			headers: {
-				'Content-Type': 'text/yaml; charset=utf-8',
-				'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(collection.name)}`,
-				'profile-update-interval': '12'
-			}
+		return await assembleCollectionConfig({
+			collectionName: collection.name,
+			proxies,
+			env,
+			target,
+			extraHeaders: {},
+			renderOptions: { part, tun: tun === '1' || tun === 'true', profile, remote, remoteTag }
 		});
 	} catch (error) {
 		return new Response('生成配置失败', { status: 500 });

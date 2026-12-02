@@ -1,10 +1,13 @@
 import { stringify as stringifyYaml } from 'yaml';
+import { toLoonConfig } from './formats/loon-config.js';
+import { toSurgeConfig } from './formats/surge-config.js';
+import { toQuantumultXConfig } from './qx-config.js';
 
 const HEALTH_CHECK_URL = 'https://www.gstatic.com/generate_204';
 const META_YAML = 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo';
 // raw.githubusercontent.com 在部分网络环境下不可达，统一走 jsdelivr CDN
 const META_SRS = 'https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo';
-const SUPPORTED_TARGETS = new Set(['clash', 'stash', 'shadowrocket', 'singbox', 'qx']);
+const SUPPORTED_TARGETS = new Set(['clash', 'stash', 'shadowrocket', 'singbox', 'qx', 'loon', 'surge']);
 
 // 第三方 MRS 在 MetaCubeX 里没有同名资源，用语义接近的上游集合替代；无法替代的直接丢弃。
 const PROVIDER_SUBSTITUTES = {
@@ -518,7 +521,7 @@ function buildSingBox(name, config, options = {}) {
 	// DNS 解析才能判定，等于给每个连接加一跳。mihomo 侧靠 no-resolve 让 ::/0 只命中字面
 	// IPv6 地址，这里把同一条规则挪到最后，才能得到一致的行为。
 	const deferredIpRules = [];
-	let finalTag = groupTags.has('节点选择') ? '节点选择' : groupTags.has('🚀 默认代理') ? '🚀 默认代理' : 'DIRECT';
+	let finalTag = groupTags.has('节点选择') ? '节点选择' : groupTags.has('🚀 默认代理') ? '🚀 默认代理' : (groupOutbounds[0]?.tag || 'DIRECT');
 	for (const rule of config.rules || []) {
 		const parsed = ruleForSingBox(rule, groupTags, providerTags);
 		if (!parsed) continue;
@@ -590,120 +593,7 @@ export function toSingBoxConfigWithStats(name, config, options) {
 
 /* ------------------------------ Quantumult X ------------------------------ */
 
-// QX 的策略名不能含逗号，过长的 emoji 组名也容易在 UI 里截断，这里做一次稳定映射。
-function qxPolicyName(value) {
-	return sanitizeName(value)
-		.replace(/[,\r\n]/g, '')
-		.replace(/[🚀🌐♻️🇺🇲🇯🇵🇸🇬🇨🇳🇰🇷🇭🇰]/gu, '')
-		.replace(/\s+/g, '')
-		.trim();
-}
-
-function qxRulePolicy(policy, groupMap) {
-	if (policy === 'DIRECT') return 'direct';
-	if (policy === 'REJECT' || policy === 'REJECT-DROP') return 'reject';
-	return groupMap.get(policy) || null;
-}
-
-function qxServer(proxy) {
-	const type = String(proxy.type || '').toLowerCase();
-	const host = `${proxy.server}:${proxy.port}`;
-	const tag = `tag=${String(proxy.name ?? '').replace(/[,\r\n]+/g, ' ').trim()}`;
-	const wsOpts = proxy['ws-opts'] || {};
-	const obfs = proxy.network === 'ws' ? (proxy.tls ? 'wss' : 'ws') : undefined;
-	const obfsHost = wsOpts.headers?.Host || wsOpts.headers?.host;
-	if (type === 'vmess') {
-		return `vmess=${host}, method=${proxy.cipher === 'auto' ? 'none' : proxy.cipher}, password=${proxy.uuid}${
-			obfs ? `, obfs=${obfs}, obfs-host=${obfsHost || proxy.server}, obfs-uri=${wsOpts.path || '/'}` : ''
-		}${proxy.tls ? ', tls-verify=false' : ''}, fast-open=false, udp-relay=true, ${tag}`;
-	}
-	if (type === 'vless') {
-		if (proxy['reality-opts']) return null;
-		return `vless=${host}, method=none, password=${proxy.uuid}${
-			obfs ? `, obfs=${obfs}, obfs-host=${obfsHost || proxy.server}, obfs-uri=${wsOpts.path || '/'}` : ''
-		}${proxy.tls ? ', tls-verify=false' : ''}, fast-open=false, udp-relay=true, ${tag}`;
-	}
-	if (type === 'trojan') return `trojan=${host}, password=${proxy.password}, over-tls=true, tls-host=${hostOf(proxy) || proxy.server}, tls-verify=false, udp-relay=true, ${tag}`;
-	if (type === 'ss' || type === 'shadowsocks') return `shadowsocks=${host}, method=${proxy.cipher}, password=${proxy.password}, udp-relay=true, ${tag}`;
-	if (type === 'ssr') return `shadowsocks=${host}, method=${proxy.cipher}, password=${proxy.password}, obfs=${proxy.obfs || 'plain'}, obfs-host=${proxy['obfs-param'] || ''}, protocol=${proxy.protocol || 'origin'}, protocol-param=${proxy['protocol-param'] || ''}, udp-relay=true, ${tag}`;
-	if (type === 'http' || type === 'https') return `http=${host}, username=${proxy.username || ''}, password=${proxy.password || ''}${proxy.tls ? ', over-tls=true, tls-verify=false' : ''}, ${tag}`;
-	if (type === 'socks5') return `socks5=${host}, username=${proxy.username || ''}, password=${proxy.password || ''}, ${tag}`;
-	// Quantumult X 不支持 hysteria / hysteria2 / tuic
-	return null;
-}
-
-function qxFilterRule(rule, groupMap) {
-	const parts = String(rule).split(',').map(part => part.trim());
-	const type = (parts[0] || '').toUpperCase();
-	const noResolve = parts[parts.length - 1] === 'no-resolve';
-	const policyRaw = parts[parts.length - (noResolve ? 2 : 1)];
-	const policy = qxRulePolicy(policyRaw, groupMap);
-	if (type === 'MATCH') return `final, ${policy || policyRaw}`;
-	if (!policy) return null;
-	const value = parts[1];
-	switch (type) {
-		case 'DOMAIN-SUFFIX': return `host-suffix, ${value}, ${policy}`;
-		case 'DOMAIN': return `host, ${value}, ${policy}`;
-		case 'DOMAIN-KEYWORD': return `host-keyword, ${value}, ${policy}`;
-		case 'IP-CIDR': return `ip-cidr, ${value}, ${policy}, no-resolve`;
-		case 'IP-CIDR6': return `ip6-cidr, ${value}, ${policy}, no-resolve`;
-		case 'GEOIP': return `geoip, ${String(value).toLowerCase()}, ${policy}`;
-		default: return null;
-	}
-}
-
-export function toQuantumultXConfig(name, config, { part = 'servers' } = {}) {
-	const proxies = Array.isArray(config.proxies) ? config.proxies : [];
-	const skipped = [];
-	const lines = [];
-	for (const proxy of proxies) {
-		const line = qxServer(proxy);
-		if (line) lines.push(line);
-		else skipped.push(proxy?.name ?? 'unknown');
-	}
-
-	const clashGroups = Array.isArray(config['proxy-groups']) ? config['proxy-groups'] : [];
-	const groupMap = new Map(clashGroups.map(group => [group.name, qxPolicyName(group.name)]));
-
-	if (part === 'servers') {
-		return { text: lines.length ? `${lines.join('\n')}\n` : '', skipped, policyCount: 0, ruleCount: 0 };
-	}
-
-	const policyLines = [];
-	for (const group of clashGroups) {
-		const policyName = groupMap.get(group.name);
-		const isAuto = ['url-test', 'fallback', 'load-balance'].includes(group.type);
-		const members = (group.proxies || []).filter(item => item === 'DIRECT' || groupMap.has(item));
-		const mapped = members.map(item => (item === 'DIRECT' ? 'direct' : groupMap.get(item)));
-		// 未展开的组（原 include-all 类）交给 QX 的代理池自动覆盖
-		policyLines.push(isAuto
-			? `url-latency-benchmark=${policyName}, ${['proxy', ...mapped].join(', ')}, check-interval=600, tolerance=100`
-			: `static=${policyName}, ${['proxy', ...mapped].join(', ')}`);
-	}
-
-	const filterLines = [];
-	for (const rule of config.rules || []) {
-		const line = qxFilterRule(rule, groupMap);
-		if (line) filterLines.push(line);
-	}
-
-	const body = [
-		'[general]',
-		'network_check_url=http://www.gstatic.com/generate_204',
-		'server_check_url=http://www.gstatic.com/generate_204',
-		'',
-		'[policy]',
-		...policyLines,
-		'',
-		'[server_local]',
-		...lines,
-		'',
-		'[filter_local]',
-		...filterLines
-	].join('\n');
-
-	return { text: `${body}\n`, skipped, policyCount: policyLines.length, ruleCount: filterLines.length };
-}
+export { toLoonConfig, toQuantumultXConfig, toSurgeConfig };
 
 /* --------------------------------- 响应封装 -------------------------------- */
 
@@ -711,6 +601,8 @@ export function normalizeTarget(value) {
 	const target = String(value || '').trim().toLowerCase();
 	if (target === 'sing-box' || target === 'singbox') return 'singbox';
 	if (['quantumultx', 'quantumult-x', 'qx', 'qx-filter'].includes(target)) return 'qx';
+	if (target === 'mihomo') return 'clash';
+	if (target === 'shadowsocket') return 'shadowrocket';
 	if (SUPPORTED_TARGETS.has(target)) return target;
 	return 'clash';
 }
@@ -748,10 +640,10 @@ export function renderClientFormat(target, name, config, extraHeaders = {}, opti
 
 	if (normalized === 'qx') {
 		const part = options.part === 'rules' ? 'rules' : 'servers';
-		const result = toQuantumultXConfig(safeName, config, { part });
+		const result = toQuantumultXConfig(safeName, config, { part, remote: options.remote, remoteTag: options.remoteTag });
 		if (!result.text) {
 			return new Response(
-				'该订阅中没有 Quantumult X 支持的节点。Quantumult X 仅支持 shadowsocks / vmess / trojan / http / socks5（VLESS 仅有限支持且不支持 Reality，不支持 Hysteria/Hysteria2/TUIC）。请改用 Clash、Stash 或 sing-box。',
+				'该订阅中没有 Quantumult X 支持的节点。Quantumult X 仅支持 shadowsocks / vmess / trojan / http / socks5 / anytls（VLESS 仅有限支持且不支持 Reality，不支持 Hysteria/Hysteria2/TUIC）。请改用 Clash、Stash 或 sing-box。',
 				{
 					status: 400,
 					headers: { ...baseHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'X-ClashSub-Skipped': String(result.skipped.length) }
@@ -763,6 +655,42 @@ export function renderClientFormat(target, name, config, extraHeaders = {}, opti
 				...baseHeaders,
 				'Content-Type': 'text/plain; charset=utf-8',
 				'Content-Disposition': attachment(safeName, part === 'rules' ? '.conf' : '.list'),
+				'X-ClashSub-Skipped': String(result.skipped.length)
+			}
+		});
+	}
+
+	if (normalized === 'loon') {
+		const result = toLoonConfig(safeName, config);
+		if (!result.text) {
+			return new Response('该订阅中没有 Loon 支持的节点。请检查节点协议或改用 Mihomo / sing-box。', {
+				status: 400,
+				headers: { ...baseHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'X-ClashSub-Skipped': String(result.skipped.length) }
+			});
+		}
+		return new Response(result.text, {
+			headers: {
+				...baseHeaders,
+				'Content-Type': 'text/plain; charset=utf-8',
+				'Content-Disposition': attachment(safeName, '.conf'),
+				'X-ClashSub-Skipped': String(result.skipped.length)
+			}
+		});
+	}
+
+	if (normalized === 'surge') {
+		const result = toSurgeConfig(safeName, config);
+		if (!result.text) {
+			return new Response('该订阅中没有 Surge 支持的节点。Surge 支持 SS / VMess / Trojan / Snell / TUIC / Hysteria2 / WireGuard / AnyTLS / HTTP / SOCKS5。', {
+				status: 400,
+				headers: { ...baseHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'X-ClashSub-Skipped': String(result.skipped.length) }
+			});
+		}
+		return new Response(result.text, {
+			headers: {
+				...baseHeaders,
+				'Content-Type': 'text/plain; charset=utf-8',
+				'Content-Disposition': attachment(safeName, '.conf'),
 				'X-ClashSub-Skipped': String(result.skipped.length)
 			}
 		});

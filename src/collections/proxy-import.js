@@ -1,3 +1,5 @@
+import { getFormatLabel } from '../formats/detect.js';
+import { parseNodesFromContent } from '../formats/node-parsers.js';
 import { parseLooseJSON } from '../parsers/helpers.js';
 import { normalizeJSONProxy } from '../parsers/json.js';
 import { parseProxyUrl } from '../parsers/proxy-url.js';
@@ -7,8 +9,9 @@ import { detectRegion, REGION_NAMES, sortProxiesByRegion } from '../utils/region
 import { getProxyCollections } from './proxies.js';
 
 // 向集合添加节点
-async function addProxyToCollection(collectionId, proxyUrls, region, env) {
+async function addProxyToCollection(collectionId, proxyUrls, region = 'auto', env) {
 	try {
+		const effectiveRegion = region || 'auto';
 		const collections = await getProxyCollections(env);
 		const collection = collections.find(c => c.id === collectionId);
 
@@ -53,10 +56,10 @@ async function addProxyToCollection(collectionId, proxyUrls, region, env) {
 
 			// 生成节点名称 - 链接格式节点统一使用自动命名规则
 			let detectedRegion;
-			if (region === 'auto') {
+			if (effectiveRegion === 'auto') {
 				detectedRegion = await detectRegion(proxyConfig.server);
 			} else {
-				detectedRegion = region;
+				detectedRegion = effectiveRegion;
 			}
 
 			// 使用统一的地区代码映射
@@ -377,4 +380,127 @@ async function addJSONProxiesToCollection(collectionId, proxiesToAdd, region, en
 	}
 }
 
-export { addJSONProxiesToCollection, addMixedProxiesToCollection, addProxyToCollection };
+// 从多软件配置文件导入节点（mihomo / sing-box / stash / loon / qx / shadowrocket / surge）
+async function importProxyFileToCollection(collectionId, payload, env) {
+	try {
+		const collections = await getProxyCollections(env);
+		const collection = collections.find(c => c.id === collectionId);
+
+		if (!collection) {
+			return new Response(JSON.stringify({ error: '节点集合不存在' }), {
+				status: 404,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		const content = typeof payload?.content === 'string' ? payload.content : '';
+		const filename = typeof payload?.filename === 'string' ? payload.filename : '';
+		const formatHint = typeof payload?.format === 'string' ? payload.format : '';
+
+		let parsed;
+		try {
+			parsed = parseNodesFromContent(content, { filename, formatHint });
+		} catch (error) {
+			return new Response(JSON.stringify({ error: error.message || '节点文件解析失败' }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		if (parsed.proxies.length === 0) {
+			const detailList = Array.isArray(parsed.diagnostics) ? parsed.diagnostics.filter(Boolean) : [];
+			const preview = detailList.slice(0, 3).join('；');
+			const more = detailList.length > 3 ? ` 等共 ${detailList.length} 项` : '';
+			const error = preview
+				? `未能导入节点：${preview}${more}`
+				: '未在内容中识别到有效节点。支持 Mihomo、sing-box、Stash、Loon、Quantumult X、Shadowrocket、Surge 格式。';
+			return new Response(JSON.stringify({
+				error,
+				detectedFormat: parsed.detectedFormat,
+				formatLabel: getFormatLabel(parsed.detectedFormat),
+				diagnostics: detailList
+			}), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		let successCount = 0;
+		let duplicateCount = 0;
+		let errorCount = parsed.skippedCount || 0;
+		const addedProxies = [];
+
+		for (const candidate of parsed.proxies) {
+			const formattedServer = formatServerAddress(String(candidate.server || '').trim());
+			const port = Number(candidate.port);
+			if (!candidate.type || !formattedServer || !Number.isInteger(port) || port < 1 || port > 65535) {
+				errorCount++;
+				continue;
+			}
+
+			const tempProxy = normalizeJSONProxy(candidate, '', formattedServer, port);
+			const isDuplicate = collection.proxies.some(p => areProxiesIdentical(p, tempProxy));
+			if (isDuplicate) {
+				duplicateCount++;
+				continue;
+			}
+
+			let baseName = String(candidate.name || '').trim();
+			if (!baseName) {
+				const detectedRegion = await detectRegion(formattedServer);
+				const regionName = REGION_NAMES[detectedRegion] || detectedRegion;
+				const suffix = isIPv6Address(formattedServer) ? '-IPv6' : '';
+				const regionPattern = new RegExp(`^${regionName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d{3})(-IPv6)?$`);
+				const usedNumbers = new Set();
+				for (const existing of [...collection.proxies, ...addedProxies]) {
+					const m = String(existing.name || '').match(regionPattern);
+					if (m) usedNumbers.add(parseInt(m[1], 10));
+				}
+				let num = 1;
+				while (usedNumbers.has(num)) num++;
+				baseName = `${regionName}${String(num).padStart(3, '0')}${suffix}`;
+			}
+
+			// 确保集合内名称唯一
+			const threeDigitMatch = baseName.match(/^(.+?)(\d{3})$/);
+			const prefix = threeDigitMatch ? threeDigitMatch[1] : baseName;
+			let finalName = baseName;
+			let counter = 1;
+			while (
+				collection.proxies.some(p => p.name === finalName) ||
+				addedProxies.some(p => p.name === finalName)
+			) {
+				finalName = `${prefix}${String(counter).padStart(3, '0')}`;
+				counter++;
+			}
+
+			const normalizedProxy = normalizeJSONProxy(candidate, finalName, formattedServer, port);
+			collection.proxies.push(normalizedProxy);
+			addedProxies.push(normalizedProxy);
+			successCount++;
+		}
+
+		sortProxiesByRegion(collection.proxies);
+		await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
+
+		return new Response(JSON.stringify({
+			success: true,
+			detectedFormat: parsed.detectedFormat,
+			formatLabel: getFormatLabel(parsed.detectedFormat),
+			successCount,
+			duplicateCount,
+			errorCount,
+			addedProxies,
+			diagnostics: parsed.diagnostics
+		}), {
+			headers: { 'Content-Type': 'application/json' }
+		});
+	} catch (error) {
+		return new Response(JSON.stringify({ error: '导入节点文件失败: ' + error.message }), {
+			status: 500,
+			headers: { 'Content-Type': 'application/json' }
+		});
+	}
+}
+
+export { addJSONProxiesToCollection, addMixedProxiesToCollection, addProxyToCollection, importProxyFileToCollection };

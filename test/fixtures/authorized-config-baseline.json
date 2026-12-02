@@ -6,8 +6,8 @@
       "content-type": "text/yaml; charset=utf-8",
       "profile-update-interval": "12"
     },
-    "bytes": 19453,
-    "sha256": "321b3649769883de06bf1a42c08e440beff6308af048df3cbd65e9b96b033bb1"
+    "bytes": 19360,
+    "sha256": "da135bdf3ef53ce4541f3183d709422f7a71ae16991f8d9542e30c10ebb49f8c"
   },
   "proxies/clash": {
     "status": 200,
@@ -16,8 +16,8 @@
       "content-type": "text/yaml; charset=utf-8",
       "profile-update-interval": "12"
     },
-    "bytes": 19453,
-    "sha256": "321b3649769883de06bf1a42c08e440beff6308af048df3cbd65e9b96b033bb1"
+    "bytes": 19360,
+    "sha256": "da135bdf3ef53ce4541f3183d709422f7a71ae16991f8d9542e30c10ebb49f8c"
   },
   "proxies/stash": {
     "status": 200,
@@ -28,8 +28,8 @@
       "profile-update-interval": "12",
       "x-clashsub-target": "stash"
     },
-    "bytes": 16599,
-    "sha256": "aae3140d2d7df116d23240cfbf71ee92384ace1f5f1e306d36172c88b83c1354"
+    "bytes": 16534,
+    "sha256": "c58535ea20d67466670ae82e1a65c2e6307b6e5299f978e4e1dd6b62828a856d"
   },
   "proxies/shadowrocket": {
     "status": 200,
@@ -40,8 +40,8 @@
       "profile-update-interval": "12",
       "x-clashsub-target": "shadowrocket"
     },
-    "bytes": 16599,
-    "sha256": "aae3140d2d7df116d23240cfbf71ee92384ace1f5f1e306d36172c88b83c1354"
+    "bytes": 16534,
+    "sha256": "c58535ea20d67466670ae82e1a65c2e6307b6e5299f978e4e1dd6b62828a856d"
   },
   "proxies/singbox": {
     "status": 200,
@@ -54,7 +54,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 18571,
-    "sha256": "d4638ba16332b7b8b9a9df5f86ecb578b08a7ab3709c347a4ec96c52d470d489"
+    "sha256": "3e52ef33b262fab854715b4e7233a0f4fa97d393b837f266c75f7dfe3a0e733a"
   },
   "proxies/singbox-tun": {
     "status": 200,
@@ -67,7 +67,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 18797,
-    "sha256": "4301499eb97befe98c7759079b9e1c5d2cdf39793226efa0b106f33c69b98a7b"
+    "sha256": "2953717dec72f38b5e7fc2c6321ec324877457f33407c60e19060b34e404842c"
   },
   "proxies/singbox-minimal": {
     "status": 200,
@@ -92,8 +92,8 @@
       "x-clashsub-skipped": "0",
       "x-clashsub-target": "qx"
     },
-    "bytes": 560,
-    "sha256": "af1c9b0147cb8c455453b29480da6054cf34c58219a1537d54f11ffa271473bf"
+    "bytes": 648,
+    "sha256": "c34a02d43c3c5a1f66f10960152f032f6c07eef2a20746971c3a491bb87d1547"
   },
   "proxies/qx-rules": {
     "status": 200,
@@ -105,8 +105,8 @@
       "x-clashsub-skipped": "0",
       "x-clashsub-target": "qx"
     },
-    "bytes": 4381,
-    "sha256": "8ae12258879f2254fd085f06e62035340aec4ffc43d7227dd06c2fe6793bdae6"
+    "bytes": 10817,
+    "sha256": "d7220bd01b01183146f4983bd0fd24005a7e1b9e37490f795702cbcf89d31ebe"
   },
   "proxies/qx-alias-default-part": {
     "status": 200,
@@ -118,8 +118,8 @@
       "x-clashsub-skipped": "0",
       "x-clashsub-target": "qx"
     },
-    "bytes": 560,
-    "sha256": "af1c9b0147cb8c455453b29480da6054cf34c58219a1537d54f11ffa271473bf"
+    "bytes": 648,
+    "sha256": "c34a02d43c3c5a1f66f10960152f032f6c07eef2a20746971c3a491bb87d1547"
   },
   "proxies/unknown-target-fallback": {
     "status": 200,
@@ -128,8 +128,8 @@
       "content-type": "text/yaml; charset=utf-8",
       "profile-update-interval": "12"
     },
-    "bytes": 19453,
-    "sha256": "321b3649769883de06bf1a42c08e440beff6308af048df3cbd65e9b96b033bb1"
+    "bytes": 19360,
+    "sha256": "da135bdf3ef53ce4541f3183d709422f7a71ae16991f8d9542e30c10ebb49f8c"
   },
   "submerge/default": {
     "status": 200,
@@ -143,8 +143,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19462,
-    "sha256": "1cad4802c09759c34d489a4499706087b2abdeda9a1ada9990f62347446677cc"
+    "bytes": 19369,
+    "sha256": "d691bde8a43e82b9cef0a70f78c70a3ded3c7ca4da4817ff8f5af237899f7851"
   },
   "submerge/clash": {
     "status": 200,
@@ -158,8 +158,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19462,
-    "sha256": "1cad4802c09759c34d489a4499706087b2abdeda9a1ada9990f62347446677cc"
+    "bytes": 19369,
+    "sha256": "d691bde8a43e82b9cef0a70f78c70a3ded3c7ca4da4817ff8f5af237899f7851"
   },
   "submerge/stash": {
     "status": 200,
@@ -175,8 +175,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "stash"
     },
-    "bytes": 16614,
-    "sha256": "2e59f67c82a0ad178e7ee4894b530e72ca97d8211e3086fda6ce5839b12417cf"
+    "bytes": 16549,
+    "sha256": "dc9f67e6f096374cdd1b0a33c8f615bb9a750a5a48094ab2d73c8056a33b0d6f"
   },
   "submerge/shadowrocket": {
     "status": 200,
@@ -192,8 +192,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "shadowrocket"
     },
-    "bytes": 16614,
-    "sha256": "2e59f67c82a0ad178e7ee4894b530e72ca97d8211e3086fda6ce5839b12417cf"
+    "bytes": 16549,
+    "sha256": "dc9f67e6f096374cdd1b0a33c8f615bb9a750a5a48094ab2d73c8056a33b0d6f"
   },
   "submerge/singbox": {
     "status": 200,
@@ -211,7 +211,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 17801,
-    "sha256": "66f5606fa3f51a0f9c7d6f840c8137eb52fee2095b5d1755d84c53c0a563975e"
+    "sha256": "f861a14e22eaf35b3bc8f85307678de1ba4ad4944846b868b8e88bbbd9657d76"
   },
   "submerge/singbox-tun": {
     "status": 200,
@@ -229,7 +229,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 18027,
-    "sha256": "d03c98addd0c6d044fc549d3acfac67e241058431fe1af54849892c398abd36d"
+    "sha256": "bbab358ed96004786278e136e9bbb4b18f3c940f575f7de1abbdf2c0b18b524b"
   },
   "submerge/singbox-minimal": {
     "status": 200,
@@ -264,8 +264,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "qx"
     },
-    "bytes": 551,
-    "sha256": "6e5d757ff89e36437e8ab7d0a246294bde891fabc334bf647d5d07c9bf82b7c0"
+    "bytes": 637,
+    "sha256": "c4728f3dc36d044b48711f0882c0a2b5371d6edae2b8331bc983820d2b8ae0f3"
   },
   "submerge/qx-rules": {
     "status": 200,
@@ -282,8 +282,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "qx"
     },
-    "bytes": 4372,
-    "sha256": "b201503178e655d788a05e353dd374675bcc41580d3af21909ff43d833136c6c"
+    "bytes": 10726,
+    "sha256": "452c5d437f32202f3093bb1f7d591bc60fb053dd30434d71f5baae83a350c611"
   },
   "submerge/qx-alias-default-part": {
     "status": 200,
@@ -300,8 +300,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "qx"
     },
-    "bytes": 551,
-    "sha256": "6e5d757ff89e36437e8ab7d0a246294bde891fabc334bf647d5d07c9bf82b7c0"
+    "bytes": 637,
+    "sha256": "c4728f3dc36d044b48711f0882c0a2b5371d6edae2b8331bc983820d2b8ae0f3"
   },
   "submerge/unknown-target-fallback": {
     "status": 200,
@@ -315,8 +315,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19462,
-    "sha256": "1cad4802c09759c34d489a4499706087b2abdeda9a1ada9990f62347446677cc"
+    "bytes": 19369,
+    "sha256": "d691bde8a43e82b9cef0a70f78c70a3ded3c7ca4da4817ff8f5af237899f7851"
   },
   "submerge/no-prefix/default": {
     "status": 200,
@@ -330,8 +330,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19429,
-    "sha256": "19095bc6ba83bade6a785301634cc8d6da3ace7954384308677e7bc8007d7fbe"
+    "bytes": 19336,
+    "sha256": "93f9228d750de4ea646a759ce476bde45cec27c8b46561fc49118022b91e9a5e"
   },
   "submerge/no-prefix/clash": {
     "status": 200,
@@ -345,8 +345,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19429,
-    "sha256": "19095bc6ba83bade6a785301634cc8d6da3ace7954384308677e7bc8007d7fbe"
+    "bytes": 19336,
+    "sha256": "93f9228d750de4ea646a759ce476bde45cec27c8b46561fc49118022b91e9a5e"
   },
   "submerge/no-prefix/stash": {
     "status": 200,
@@ -362,8 +362,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "stash"
     },
-    "bytes": 16573,
-    "sha256": "df4e3099570bb413a9070a5a0a07c7a2586c25349f078f1b6f46ed665e11e59a"
+    "bytes": 16508,
+    "sha256": "3907c5e0a8a4fe83f00534fc482000736d650a85d48b9fe15a02c0cb63c3160f"
   },
   "submerge/no-prefix/shadowrocket": {
     "status": 200,
@@ -379,8 +379,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "shadowrocket"
     },
-    "bytes": 16573,
-    "sha256": "df4e3099570bb413a9070a5a0a07c7a2586c25349f078f1b6f46ed665e11e59a"
+    "bytes": 16508,
+    "sha256": "3907c5e0a8a4fe83f00534fc482000736d650a85d48b9fe15a02c0cb63c3160f"
   },
   "submerge/no-prefix/singbox": {
     "status": 200,
@@ -398,7 +398,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 17168,
-    "sha256": "fd60dc2edf99fd23b74a999c67493db1e244c3bde4f22fb4f29acb02397beda5"
+    "sha256": "277f7bb1768cb10f851f4ba41a411e63868f44bee414fc63995b1b8fa6b45354"
   },
   "submerge/no-prefix/singbox-tun": {
     "status": 200,
@@ -416,7 +416,7 @@
       "x-clashsub-target": "singbox"
     },
     "bytes": 17394,
-    "sha256": "139653796ac894dd62dab5fbe0fc6b8117fcb50ff7f786972742ed350265b2f0"
+    "sha256": "4ca6b98c7d629eac4d8a86697a5d9e7940009a74d3b4acf075efa634fb5bb721"
   },
   "submerge/no-prefix/singbox-minimal": {
     "status": 200,
@@ -451,8 +451,8 @@
       "x-clashsub-source-refreshed": "2",
       "x-clashsub-target": "qx"
     },
-    "bytes": 518,
-    "sha256": "e1c70999c6a9facd4fd0002bcee5a6316ecb6c82271b538f79e14ea5f678bb30"
+    "bytes": 604,
+    "sha256": "47a5f2369e00a969768c30791e9ddd4bcea2ec8978c01944102f099e0e2775a3"
   },
   "submerge/cache/refresh": {
     "status": 200,
@@ -466,8 +466,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "2"
     },
-    "bytes": 19462,
-    "sha256": "1cad4802c09759c34d489a4499706087b2abdeda9a1ada9990f62347446677cc"
+    "bytes": 19369,
+    "sha256": "d691bde8a43e82b9cef0a70f78c70a3ded3c7ca4da4817ff8f5af237899f7851"
   },
   "submerge/cache/fallback": {
     "status": 200,
@@ -481,8 +481,8 @@
       "x-clashsub-source-failed": "0",
       "x-clashsub-source-refreshed": "0"
     },
-    "bytes": 19462,
-    "sha256": "1cad4802c09759c34d489a4499706087b2abdeda9a1ada9990f62347446677cc"
+    "bytes": 19369,
+    "sha256": "d691bde8a43e82b9cef0a70f78c70a3ded3c7ca4da4817ff8f5af237899f7851"
   },
   "submerge/cache/uncached-failure": {
     "status": 502,

@@ -37,10 +37,6 @@ export function buildProxyDNS() {
 			"rule-set:cn_domain": [
 				"https://223.5.5.5/dns-query",
 				"https://1.12.12.12/dns-query"
-			],
-			"+.yfjc.xyz": [
-				"https://223.5.5.5/dns-query",
-				"https://1.12.12.12/dns-query"
 			]
 		}
 	};

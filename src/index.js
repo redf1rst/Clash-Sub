@@ -1,4 +1,5 @@
 // Application router entry: routing, authentication order, and static asset fallback.
+import { handleOverrideConfigAPI } from './api/override-config.js';
 import { handleProxiesAPI } from './api/proxies.js';
 import { handleProxyCollectionsAPI } from './api/proxy-collections.js';
 import { handleSubCollectionsAPI } from './api/subscription-collections.js';
@@ -51,16 +52,38 @@ export default {
 			return handleSubscriptionCheck(request);
 		}
 
+		if (path === '/api/override-config') {
+			return handleOverrideConfigAPI(request, env);
+		}
+
 		// 节点集合配置生成
 		if (path.startsWith('/clash/proxies/')) {
 			const collectionId = path.split('/')[3];
-			return generateProxyCollectionConfig(collectionId, env, url.searchParams.get('target'), url.searchParams.get('part'), url.searchParams.get('tun'), url.searchParams.get('profile'));
+			return generateProxyCollectionConfig(
+				collectionId,
+				env,
+				url.searchParams.get('target'),
+				url.searchParams.get('part'),
+				url.searchParams.get('tun'),
+				url.searchParams.get('profile'),
+				url.searchParams.get('remote'),
+				url.searchParams.get('remote_tag')
+			);
 		}
 
 		// 订阅集合配置生成
 		if (path.startsWith('/clash/submerge/')) {
 			const collectionId = path.split('/')[3];
-			return generateSubCollectionConfig(collectionId, env, url.searchParams.get('target'), url.searchParams.get('part'), url.searchParams.get('tun'), url.searchParams.get('profile'));
+			return generateSubCollectionConfig(
+				collectionId,
+				env,
+				url.searchParams.get('target'),
+				url.searchParams.get('part'),
+				url.searchParams.get('tun'),
+				url.searchParams.get('profile'),
+				url.searchParams.get('remote'),
+				url.searchParams.get('remote_tag')
+			);
 		}
 
 		// 处理静态资源 (通过认证后才能访问)

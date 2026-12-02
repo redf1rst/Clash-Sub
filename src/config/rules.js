@@ -1,10 +1,6 @@
-// Google sets are first-match policies; keep them ahead of every other ruleset.
-// The remaining domain rules precede resolving IP fallbacks, in source order.
+// Keep domain rules ahead of resolving IP fallbacks, in source order.
 export function buildRules(defaultProxy = '🚀 默认代理') {
 	return [
-		"RULE-SET,google_domain,Google",
-		"RULE-SET,google_ip,Google,no-resolve",
-		"DOMAIN-SUFFIX,deepseek.com,DeepSeek",
 		"RULE-SET,private_domain,DIRECT",
 		"RULE-SET,private_ip,DIRECT,no-resolve",
 		"DOMAIN-SUFFIX,yfjc.xyz,DIRECT",
@@ -12,6 +8,7 @@ export function buildRules(defaultProxy = '🚀 默认代理') {
 		"DOMAIN-SUFFIX,cdn.bcebos.com,DIRECT",
 		"DOMAIN-SUFFIX,linux.do,Linux DO",
 		"DOMAIN-SUFFIX,idcflare.com,Linux DO",
+		"DOMAIN-SUFFIX,deepseek.com,DeepSeek",
 		`DOMAIN-SUFFIX,leaflow.net,${defaultProxy}`,
 		`DOMAIN-SUFFIX,cloudflare.com,${defaultProxy}`,
 		`DOMAIN-SUFFIX,cdn.jsdmirror.com,${defaultProxy}`,
@@ -19,6 +16,8 @@ export function buildRules(defaultProxy = '🚀 默认代理') {
 		`DOMAIN-SUFFIX,adobe.io,REJECT`,
 		`DOMAIN-SUFFIX,adobestats.io,REJECT`,
 		"RULE-SET,advertising_ads,REJECT",
+		"RULE-SET,google_domain,Google",
+		"RULE-SET,google_ip,Google,no-resolve",
 		"RULE-SET,ai,AI服务",
 		"DOMAIN-SUFFIX,codebuddy.ai,AI服务",
 		"RULE-SET,netflix_domain,Netflix",

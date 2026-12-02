@@ -48,12 +48,24 @@
 
 ## Google 与 Linux DO 策略组补充地区自动选项（2026-12-01）
 
-用户授权为 `Google` 与 `Linux DO` 选择组在 `DIRECT` 之前按序添加 `♻️ 美国自动`、`♻️ 日本自动`、`♻️ 新加坡自动`、`♻️ 台湾自动`、`♻️ 韩国自动`，其余组、规则提供者及 43 条规则不变。独立推导先 37/37 逐项复现上一版响应基线，再仅对两组的 `proxies` 应用该增量重新推导全部 37 组响应：24 组成功响应更新字节数与 SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。当前源配置 SHA256 为 `b058dcec15de36053d5b41277ea0764a9f8a69ff4c2fb7da95cd661b7c70a705`，当前响应基线文件 SHA256 为 `cafcec393458cafaca31cac509ba1b0694909ba919078391710c91cf94c6ff22`。
+用户授权为 `Google` 与 `Linux DO` 选择组在 `DIRECT` 之前按序添加 `♻️ 美国自动`、`♻️ 日本自动`、`♻️ 新加坡自动`、`♻️ 台湾自动`、`♻️ 韩国自动`，其余组、规则提供者及 43 条规则不变。独立推导先 37/37 逐项复现上一版响应基线，再仅对两组的 `proxies` 应用该增量重新推导全部 37 组响应：24 组成功响应更新字节数与 SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。当前源配置 SHA256 为 `b058dcec15de36053d5b41277ea0764a9f8a69ff4c2fb7da95cd661b7c70a705`，该版响应基线文件 SHA256 为 `cafcec393458cafaca31cac509ba1b0694909ba919078391710c91cf94c6ff22`。
+
+## Quantumult X 转写完善（2026-12-01）
+
+用户授权参照官方 Quantumult X 示例配置重构 QX 转写服务（[src/qx-config.js](<../../src/qx-config.js>)）：修正节点行语法（IPv6 方括号、`tls-verification`、VMess/VLESS `obfs=over-tls` 与 `aead=false`、Trojan WS `obfs=wss`、SSR `ssr-protocol`、SS 插件与 UOT、AnyTLS）、新增 `[general]` / `[dns]` / `[server_remote]` / `[filter_remote]` 段落、保留策略组原名并按本地模式显式展开节点（或通过 `remote` 参数切换 `server_remote` + `server-tag-regex` 模式），以及将 mihomo `RULE-SET` 降级映射为已校验的 QX 远程列表并内联私网规则。
+
+本次仅更新 7 组 Quantumult X 响应基线（`proxies/qx-servers`、`proxies/qx-rules`、`proxies/qx-alias-default-part`、`submerge/qx-servers`、`submerge/qx-rules`、`submerge/qx-alias-default-part`、`submerge/no-prefix/qx-servers`）；随后按用户要求在 `[general]` 补入 `running_mode_trigger = filter, filter`（同步更新 `proxies/qx-rules` 与 `submerge/qx-rules`）。其余 30 组响应（Clash、Stash、Shadowrocket、sing-box、未知 target 回退、缓存回退与 5 组错误响应）及全部 37 组状态码和响应头完全保持不变。该版响应基线文件 SHA256 为 `8d85854c65029ab8fad9e36247f7e943d5f17773bc2534019382396867034d7e`。
+
+## Google 规则顺位调整（2026-12-01）
+
+用户授权将 `RULE-SET,google_domain,Google` 与 `RULE-SET,google_ip,Google,no-resolve` 从规则列表头部移至 `RULE-SET,advertising_ads,REJECT` 与 `RULE-SET,ai,AI服务` 之间，其余策略组、规则提供者及规则内容不变（仍为 25 组、20 提供者、43 条规则）。独立推导先 37/37 逐项复现上一版响应基线，再仅应用该规则顺位调整重新推导全部 37 组响应：24 组受规则顺序影响的成功响应正文长度不变、仅 SHA256 更新，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。该版源配置 SHA256 为 `4f520c9c11270b07830155245fbad9f4f024438b7bcc9bf6f161b89440d58520`，响应基线文件 SHA256 为 `202c8343a8a34e94d0f040088b693850713b29c3a5dc0033fc2766d4f5dd2fc1`。
+
+随后用户更新配置：从 DNS `nameserver-policy` 中移除 `+.yfjc.xyz`，并将 `DOMAIN-SUFFIX,deepseek.com,DeepSeek` 从规则列表首位调整至 `DOMAIN-SUFFIX,idcflare.com,Linux DO` 之后（仍为 25 组、20 提供者、43 条规则）。独立推导先 32/32 逐项复现上一版成功响应，再仅应用上述两处差异重新推导全部 37 组响应：24 组成功响应更新字节数/SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。当前源配置 SHA256 为 `8406cbe48dc38c79bd16bc402f418a9950e1ea3fb73c910e1d64559a8e787d16`，当前响应基线文件 SHA256 为 `bb82ea17e55e7f06f2dcfd0f92787fd993cee4d5c99b4bf1126bb2ff935cb908`。
 
 [响应回归测试](<../config-baseline.spec.js>) 使用纯 Node.js 内存 KV 和 fetchMock（见 [测试辅助](<../helpers/node-test-env.js>)），禁用真实联网；[策略与转换测试](<../latest-config.spec.js>) 补充工厂深等、嵌套对象隔离、引用完整性及转换边界。
 
 覆盖默认输出、Clash、Stash、Shadowrocket、sing-box 的普通/TUN/诊断配置、Quantumult X 节点/规则/别名、前缀关闭、缓存回退、空集合和不存在的集合。同时检查授权规则、DNS 地址和跨格式请求的对象隔离。
 
-Clash/Mihomo 是源策略的主要保真目标。其它 target 保留既有转换和降级：Stash/Shadowrocket 省略不支持的字段，广告别名 `category-ads-all` 不等同于原 AWAvenue 规则；sing-box 重建 DNS/路由；QX 不展开 RULE-SET。没有验证真实客户端加载或远端规则资源可用性。
+Clash/Mihomo 是源策略的主要保真目标。其它 target 保留既有转换和降级：Stash/Shadowrocket 省略不支持的字段，广告别名 `category-ads-all` 不等同于原 AWAvenue 规则；sing-box 重建 DNS/路由；QX 通过 `[filter_remote]` 映射公开 QX 规则列表并内联私网规则。没有验证真实客户端加载。
 
 不要通过自动更新基线掩盖回归。未来主动改变行为时，必须先独立核对授权范围及预期差异。
