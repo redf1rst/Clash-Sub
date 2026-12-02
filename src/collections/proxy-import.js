@@ -429,12 +429,18 @@ async function importProxyFileToCollection(collectionId, payload, env) {
 		let duplicateCount = 0;
 		let errorCount = parsed.skippedCount || 0;
 		const addedProxies = [];
+		const diagnostics = Array.isArray(parsed.diagnostics) ? [...parsed.diagnostics] : [];
 
 		for (const candidate of parsed.proxies) {
 			const formattedServer = formatServerAddress(String(candidate.server || '').trim());
 			const port = Number(candidate.port);
 			if (!candidate.type || !formattedServer || !Number.isInteger(port) || port < 1 || port > 65535) {
 				errorCount++;
+				const missing = [];
+				if (!candidate.type) missing.push('type');
+				if (!formattedServer) missing.push('server');
+				if (!Number.isInteger(port) || port < 1 || port > 65535) missing.push('port');
+				diagnostics.push(`节点 "${candidate.name || '未命名节点'}" 缺少必填项: ${missing.join(', ')}`);
 				continue;
 			}
 
@@ -491,7 +497,7 @@ async function importProxyFileToCollection(collectionId, payload, env) {
 			duplicateCount,
 			errorCount,
 			addedProxies,
-			diagnostics: parsed.diagnostics
+			diagnostics
 		}), {
 			headers: { 'Content-Type': 'application/json' }
 		});

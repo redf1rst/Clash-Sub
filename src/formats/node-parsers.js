@@ -237,7 +237,7 @@ function parseYamlProxies(raw) {
 		list = parsed;
 	} else if (parsed && typeof parsed === 'object') {
 		if (Array.isArray(parsed.proxies)) list = parsed.proxies;
-		else if (parsed.type && parsed.server && parsed.port) list = [parsed];
+		else if (parsed.type && (parsed.server || parsed.port || parsed.name)) list = [parsed];
 	}
 
 	if (!list) return { proxies: [], diagnostics };
@@ -246,8 +246,10 @@ function parseYamlProxies(raw) {
 		if (typeof item === 'string') {
 			const uri = item.trim();
 			if (PROXY_URI_LINE_REGEX.test(uri)) {
-				const p = parseUriLine(uri);
+				const beforeDiagCount = diagnostics.length;
+				const p = parseUriLine(uri, diagnostics);
 				if (p) proxies.push(p);
+				else if (diagnostics.length === beforeDiagCount) diagnostics.push(`代理链接解析失败: ${uri.slice(0, 60)}`);
 			}
 			continue;
 		}
@@ -575,10 +577,19 @@ function parseQxServerLine(line, diagnostics = null) {
 	const tokens = splitCsvRespectQuotes(rest);
 	if (tokens.length === 0) return null;
 
-	const addr = parseHostPort(tokens[0]);
-	if (!addr) return null;
-
 	const { params } = parseKeyValueTokens(tokens.slice(1));
+	const addr = parseHostPort(tokens[0]);
+	if (!addr) {
+		if (Array.isArray(diagnostics)) {
+			const rawAddr = String(tokens[0] || '').trim();
+			const missing = [];
+			if (!rawAddr || rawAddr.startsWith(':')) missing.push('server');
+			missing.push('port');
+			const targetLabel = params.tag || rawAddr || keyword;
+			diagnostics.push(`节点 "${targetLabel}" (${keyword}) 缺少必填项: ${missing.join(', ')}`);
+		}
+		return null;
+	}
 	const name = params.tag || `${addr.server}:${addr.port}`;
 	const udp = toBool(params['udp-relay']);
 	const tlsVerify = toBool(params['tls-verification']);
@@ -793,12 +804,20 @@ function parseLoonProxyLine(line, diagnostics = null) {
 	const name = line.slice(0, eqIdx).trim();
 	const rhs = line.slice(eqIdx + 1).trim();
 	const tokens = splitCsvRespectQuotes(rhs);
-	if (tokens.length < 3) return null;
+	if (tokens.length === 0) return null;
 
 	const proto = tokens[0].trim().toLowerCase();
-	const server = formatServerAddress(unquote(tokens[1]));
-	const port = toPort(unquote(tokens[2]));
-	if (!server || !port) return null;
+	const server = tokens[1] ? formatServerAddress(unquote(tokens[1])) : '';
+	const port = tokens[2] ? toPort(unquote(tokens[2])) : null;
+	if (!server || !port) {
+		if (Array.isArray(diagnostics)) {
+			const missing = [];
+			if (!server) missing.push('server');
+			if (!port) missing.push('port');
+			diagnostics.push(`节点 "${name || '未命名节点'}"${proto ? ` (${proto})` : ''} 缺少必填项: ${missing.join(', ')}`);
+		}
+		return null;
+	}
 
 	const { positional, params } = parseKeyValueTokens(tokens.slice(3));
 	const udp = toBool(params.udp);
@@ -1094,6 +1113,7 @@ function parseLoonProxies(raw) {
 function parseSurgeWireGuardSection(sections, sectionName) {
 	const key = `wireguard ${String(sectionName || '').trim().toLowerCase()}`;
 	const lines = sections.get(key) || [];
+	if (lines.length === 0) return null;
 	const data = {};
 	for (const line of lines) {
 		if (!line || line.startsWith('#') || line.startsWith(';')) continue;
@@ -1103,15 +1123,13 @@ function parseSurgeWireGuardSection(sections, sectionName) {
 		const v = line.slice(eqIdx + 1).trim();
 		data[k] = v;
 	}
-	if (!data.peer) return null;
-	const peerMatch = data.peer.match(/^\((.*)\)$/);
-	const peerContent = peerMatch ? peerMatch[1] : data.peer;
+	const peerMatch = data.peer ? data.peer.match(/^\((.*)\)$/) : null;
+	const peerContent = peerMatch ? peerMatch[1] : (data.peer || '');
 	const { params: peerParams } = parseKeyValueTokens(splitCsvRespectQuotes(peerContent));
 	const endpoint = parseHostPort(peerParams.endpoint);
-	if (!endpoint) return null;
 	return compactObject({
-		server: endpoint.server,
-		port: endpoint.port,
+		server: endpoint?.server,
+		port: endpoint?.port,
 		ip: data['self-ip'],
 		ipv6: data['self-ip-v6'],
 		'private-key': data['private-key'],
@@ -1169,10 +1187,26 @@ function parseSurgeOrRocketProxyLine(line, sections, diagnostics = null) {
 		return null;
 	}
 
-	if (tokens.length < 3) return null;
+	if (tokens.length < 3) {
+		if (Array.isArray(diagnostics)) {
+			const missing = [];
+			if (!tokens[1] || !unquote(tokens[1]).trim()) missing.push('server');
+			if (!tokens[2] || !toPort(unquote(tokens[2]))) missing.push('port');
+			diagnostics.push(`节点 "${name || '未命名节点'}"${proto ? ` (${proto})` : ''} 缺少必填项: ${missing.join(', ')}`);
+		}
+		return null;
+	}
 	const server = formatServerAddress(unquote(tokens[1]));
 	const port = toPort(unquote(tokens[2]));
-	if (!server || !port) return null;
+	if (!server || !port) {
+		if (Array.isArray(diagnostics)) {
+			const missing = [];
+			if (!server) missing.push('server');
+			if (!port) missing.push('port');
+			diagnostics.push(`节点 "${name || '未命名节点'}"${proto ? ` (${proto})` : ''} 缺少必填项: ${missing.join(', ')}`);
+		}
+		return null;
+	}
 
 	const { positional, params } = parseKeyValueTokens(tokens.slice(3));
 	const udp = toBool(params['udp-relay'] ?? params.udp);
@@ -1436,7 +1470,7 @@ function parseSurgeOrRocketProxies(raw) {
 /* ---------------------------- 6. Shadowrocket URI ---------------------------- */
 
 // 兼容 Shadowrocket 扩展格式的 vmess://base64(cipher:uuid@host:port)?remarks=...&obfs=...
-function parseShadowrocketVmessUri(uri) {
+function parseShadowrocketVmessUri(uri, diagnostics = null) {
 	if (!/^vmess:\/\//i.test(uri)) return null;
 	const withoutScheme = uri.slice(8);
 	const qIdx = withoutScheme.indexOf('?');
@@ -1476,7 +1510,7 @@ function parseShadowrocketVmessUri(uri) {
 			headers: params.get('obfsParam') ? { Host: params.get('obfsParam') } : undefined
 		});
 	}
-	return cleanProxy(node);
+	return cleanProxy(node, diagnostics, name);
 }
 
 function parseUriLine(line, diagnostics = null) {
@@ -1500,7 +1534,22 @@ function parseUriLine(line, diagnostics = null) {
 		}
 		return null;
 	}
-	return parseShadowrocketVmessUri(normalized);
+	const rocketVmess = parseShadowrocketVmessUri(normalized, diagnostics);
+	if (rocketVmess) return rocketVmess;
+	if (Array.isArray(diagnostics)) {
+		const scheme = (normalized.match(/^([a-z][a-z0-9+.-]*):\/\//i)?.[1] || '').toLowerCase();
+		const hashIdx = trimmed.indexOf('#');
+		let label = '';
+		if (hashIdx > 0) {
+			try {
+				label = decodeURIComponent(trimmed.slice(hashIdx + 1).trim());
+			} catch {
+				label = trimmed.slice(hashIdx + 1).trim();
+			}
+		}
+		diagnostics.push(`节点 "${label || trimmed.slice(0, 48)}"${scheme ? ` (${scheme})` : ''} 链接格式无效或缺少必填项`);
+	}
+	return null;
 }
 
 function parseUriList(raw) {

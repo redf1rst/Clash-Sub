@@ -424,16 +424,41 @@ final, proxy
 		expect(qxRulesRes.proxies).toHaveLength(0);
 		expect(qxRulesRes.diagnostics).toHaveLength(0);
 
-		// 4. Surge/Loon 缺失凭据同样被精确拦截
+		// 4. Surge/Loon 缺失凭据以及缺少 server/port 同样输出节点名与缺失项
 		const surgeBad = `
 [Proxy]
 Surge-NoPass = ss, hk.example.com, 8388, encrypt-method=aes-256-gcm
 Surge-NoPsk = snell, jp.example.com, 443, version=4
+Surge-NoPort = trojan, us.example.com
 `;
 		const surgeRes = parseNodesFromContent(surgeBad);
 		expect(surgeRes.proxies).toHaveLength(0);
 		expect(surgeRes.diagnostics.some(d => d.includes('Surge-NoPass') && d.includes('password'))).toBe(true);
 		expect(surgeRes.diagnostics.some(d => d.includes('Surge-NoPsk') && d.includes('psk'))).toBe(true);
+		expect(surgeRes.diagnostics.some(d => d.includes('Surge-NoPort') && d.includes('port'))).toBe(true);
+
+		// 5. 文件导入部分成功时，响应 diagnostics 完整返回节点名与缺失项明细
+		const partialFile = `
+[Proxy]
+Valid-SS = ss, hk.example.com, 8388, encrypt-method=aes-256-gcm, password=ok
+Missing-Cred = trojan, jp.example.com, 443, sni=jp.example.com
+Missing-Port = ss, us.example.com
+`;
+		const partialRes = await appRouter.fetch(new Request('http://example.com/api/proxy-collections', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				action: 'importFile',
+				collectionId,
+				data: { collectionId, filename: 'surge-mixed.conf', content: partialFile }
+			})
+		}), env);
+		expect(partialRes.status).toBe(200);
+		const partialData = await partialRes.json();
+		expect(partialData.successCount).toBe(1);
+		expect(partialData.errorCount).toBe(2);
+		expect(partialData.diagnostics.some(d => d.includes('Missing-Cred') && d.includes('password'))).toBe(true);
+		expect(partialData.diagnostics.some(d => d.includes('Missing-Port') && d.includes('port'))).toBe(true);
 	});
 
 	it('returns 400 when uploaded file has no valid proxies', async () => {

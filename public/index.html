@@ -1603,6 +1603,8 @@
 			let displayTime;
 			if (type === 'error') {
 				displayTime = 8000;
+			} else if (type === 'warning') {
+				displayTime = 6000;
 			} else {
 				displayTime = 3000;
 			}
@@ -1666,9 +1668,16 @@
 						message += `，跳过 ${skipMessages.join('、')}`;
 					}
 
-					showCollectionMessage(message);
-					if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
-						result.diagnostics.forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
+					const diagnostics = Array.isArray(result.diagnostics) ? result.diagnostics : [];
+					if (diagnostics.length > 0) {
+						const preview = diagnostics.slice(0, 3).join('\n');
+						const more = diagnostics.length > 3 ? `\n… 另有 ${diagnostics.length - 3} 项，详见下方操作日志` : '';
+						message += `\n${preview}${more}`;
+					}
+
+					showCollectionMessage(message, diagnostics.length > 0 ? 'warning' : 'success');
+					if (diagnostics.length > 3) {
+						diagnostics.slice(3).forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
 					}
 
 					// 清空输入框
@@ -1736,9 +1745,15 @@
 				if (result.duplicateCount > 0) skipParts.push(`${result.duplicateCount} 个重复`);
 				if (result.errorCount > 0) skipParts.push(`${result.errorCount} 个无效/缺失必填项`);
 				if (skipParts.length) message += `，跳过 ${skipParts.join('、')}`;
-				showCollectionMessage(message, 'success');
-				if (Array.isArray(result.diagnostics) && result.diagnostics.length > 0) {
-					result.diagnostics.forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
+				const diagnostics = Array.isArray(result.diagnostics) ? result.diagnostics : [];
+				if (diagnostics.length > 0) {
+					const preview = diagnostics.slice(0, 3).join('\n');
+					const more = diagnostics.length > 3 ? `\n… 另有 ${diagnostics.length - 3} 项，详见下方操作日志` : '';
+					message += `\n${preview}${more}`;
+				}
+				showCollectionMessage(message, diagnostics.length > 0 ? 'warning' : 'success');
+				if (diagnostics.length > 3) {
+					diagnostics.slice(3).forEach(item => addCollectionOutput(`⚠ ${item}`, 'warning'));
 				}
 
 				newlyAddedCollectionProxies.clear();
