@@ -88,7 +88,7 @@ URL/名称按索引对齐；`enablePrefix !== false` 默认开启。集合 ID、
 
 ## 配置与序列化
 
-- 两类集合按最新源配置共享 [全局选项](<src/config/global-options.js>)、[DNS](<src/config/dns.js>)、25 个 [代理组](<src/config/subscription-groups.js>)、43 条 [规则](<src/config/rules.js>) 和 20 个 [提供者](<src/config/rule-providers.js>)，默认策略统一为 `🚀 默认代理`。[节点组工厂](<src/config/proxy-groups.js>) 委托共享组工厂；具体节点仍由集合和订阅动态提供。
+- 两类集合按最新源配置共享 [全局选项](<src/config/global-options.js>)、[DNS](<src/config/dns.js>)、26 个 [代理组](<src/config/subscription-groups.js>)、44 条 [规则](<src/config/rules.js>) 和 21 个 [提供者](<src/config/rule-providers.js>)，默认策略统一为 `🚀 默认代理`。[节点组工厂](<src/config/proxy-groups.js>) 委托共享组工厂；具体节点仍由集合和订阅动态提供。
 - 工厂每次返回新对象/数组，健康检查与 `include-all` 转换就地修改组，不能跨请求共享可变单例。
 - 授权策略同步之外，属性/规则/节点顺序、DNS、策略名、来源 URL、附件名、响应头均为兼容边界。源配置 fixture 仅保留非节点字段，不含真实节点或凭据。
 - 保留源规则顺序：最前为私网规则，`deepseek.com → DeepSeek` 位于 `idcflare.com` 之后，`google_domain → Google`、`google_ip → Google,no-resolve` 位于 `advertising_ads` 与 `ai` 之间；保留指定的 `no-resolve`。末尾为 `RULE-SET,cn_ip,DIRECT` 和默认代理兜底。不恢复旧 `CNcidr/GEOIP,CN` 策略或 `::/0` 全直连。

@@ -60,7 +60,15 @@
 
 用户授权将 `RULE-SET,google_domain,Google` 与 `RULE-SET,google_ip,Google,no-resolve` 从规则列表头部移至 `RULE-SET,advertising_ads,REJECT` 与 `RULE-SET,ai,AI服务` 之间，其余策略组、规则提供者及规则内容不变（仍为 25 组、20 提供者、43 条规则）。独立推导先 37/37 逐项复现上一版响应基线，再仅应用该规则顺位调整重新推导全部 37 组响应：24 组受规则顺序影响的成功响应正文长度不变、仅 SHA256 更新，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。该版源配置 SHA256 为 `4f520c9c11270b07830155245fbad9f4f024438b7bcc9bf6f161b89440d58520`，响应基线文件 SHA256 为 `202c8343a8a34e94d0f040088b693850713b29c3a5dc0033fc2766d4f5dd2fc1`。
 
-随后用户更新配置：从 DNS `nameserver-policy` 中移除 `+.yfjc.xyz`，并将 `DOMAIN-SUFFIX,deepseek.com,DeepSeek` 从规则列表首位调整至 `DOMAIN-SUFFIX,idcflare.com,Linux DO` 之后（仍为 25 组、20 提供者、43 条规则）。独立推导先 32/32 逐项复现上一版成功响应，再仅应用上述两处差异重新推导全部 37 组响应：24 组成功响应更新字节数/SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。当前源配置 SHA256 为 `8406cbe48dc38c79bd16bc402f418a9950e1ea3fb73c910e1d64559a8e787d16`，当前响应基线文件 SHA256 为 `bb82ea17e55e7f06f2dcfd0f92787fd993cee4d5c99b4bf1126bb2ff935cb908`。
+随后用户更新配置：从 DNS `nameserver-policy` 中移除 `+.yfjc.xyz`，并将 `DOMAIN-SUFFIX,deepseek.com,DeepSeek` 从规则列表首位调整至 `DOMAIN-SUFFIX,idcflare.com,Linux DO` 之后（仍为 25 组、20 提供者、43 条规则）。独立推导先 32/32 逐项复现上一版成功响应，再仅应用上述两处差异重新推导全部 37 组响应：24 组成功响应更新字节数/SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。该版源配置 SHA256 为 `8406cbe48dc38c79bd16bc402f418a9950e1ea3fb73c910e1d64559a8e787d16`，响应基线文件 SHA256 为 `bb82ea17e55e7f06f2dcfd0f92787fd993cee4d5c99b4bf1126bb2ff935cb908`。
+
+## 业务策略组自动选项补齐与顺位调整（2026-12-03）
+
+用户更新 [subscription-groups.js](<../../src/config/subscription-groups.js>)：`Google`、`Linux DO`、`微软服务`、`苹果服务` 补入 `♻️ 自动选择` 与六个地区自动组（`微软服务` 移除 `AI服务` 嵌套引用）；`AI服务` 补入 `♻️ 自动选择` 与 `♻️ 香港自动`；`Netflix` 与 `TikTok` 将 `🚀 默认代理` 移至首位并补入 `♻️ 自动选择`；`Spotify` 在 `🚀 默认代理` 后补入 `♻️ 自动选择`（仍为 25 组、20 提供者、43 条规则）。独立推导先 32/32 复现上一版成功响应，再仅应用上述策略组变更重新推导全部 37 组响应：24 组成功响应更新字节数与 SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。该版源配置 SHA256 为 `837a0958f7bab6080526537b7203c5a3c3c9756f981d4591e103d2d6ffa3ebc6`，该版响应基线文件 SHA256 为 `92da8dab102b6978f644e5c902ee8d5a2dd2729df6d3413b784176492486cb9d`。
+
+## 新增 Oracle 服务策略组与规则（2026-12-03）
+
+用户授权新增 `Oracle服务` 选择组（位于 `DeepSeek` 之后，成员为 `DIRECT`、`🚀 默认代理`、全部自动策略与全部手动策略），新增 MetaCubeX `oracle_domain` MRS 规则提供者（`geosite/oracle.mrs`）及 `RULE-SET,oracle_domain,Oracle服务` 规则（位于 `microsoft_domain` 之后、`apple_cn_domain` 之前），并在 Quantumult X / Surge / Loon 格式转换器中补充 `oracle_domain → Oracle` 远程规则映射（现为 26 组、21 提供者、44 条规则）。独立推导先 37/37 复现上一版响应基线，再仅应用上述 Oracle 增量重新推导全部 37 组响应：24 组成功响应更新字节数与 SHA256，13 组（三个 sing-box minimal、五个 QX 纯节点/别名及五个错误响应）完全不变，全部 37 组状态码和响应头不变。当前源配置 SHA256 为 `5115ece782b5b706428836358a2880dd912bccb438feb4288f6414838f3f517d`，当前响应基线文件 SHA256 为 `debfacdfc7d4ed17693f5651d3c8e3c445043d5125a35fd75c8d0684084f5d76`。
 
 [响应回归测试](<../config-baseline.spec.js>) 使用纯 Node.js 内存 KV 和 fetchMock（见 [测试辅助](<../helpers/node-test-env.js>)），禁用真实联网；[策略与转换测试](<../latest-config.spec.js>) 补充工厂深等、嵌套对象隔离、引用完整性及转换边界。
 

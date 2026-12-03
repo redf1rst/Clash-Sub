@@ -97,9 +97,10 @@ describe('Quantumult X converter (src/qx-config.js)', () => {
 		// [filter_remote] 包含所有映射的 QX 规则集，且去重
 		expect(result.text).toContain('Google/Google.list, tag=Google, force-policy=Google');
 		expect(result.text).toContain('AWAvenue-Ads-Rule-QuantumultX.list, tag=AWAvenue Ads, force-policy=reject');
+		expect(result.text).toContain('Oracle/Oracle.list, tag=Oracle, force-policy=Oracle服务');
 		expect(result.text).toContain('ChinaMax/ChinaMax.list, tag=ChinaMax, force-policy=direct');
 		expect(result.text).toContain('ChinaIPs/ChinaIPs.list, tag=ChinaIPs, force-policy=direct');
-		expect(result.remoteRuleCount).toBe(15);
+		expect(result.remoteRuleCount).toBe(16);
 		// [filter_local] 保留关键顺序：googleapis.cn 在 cn 之前，结尾是 final
 		const googleCnIdx = result.text.indexOf('host-suffix, googleapis.cn, Google');
 		const cnIdx = result.text.indexOf('host-suffix, cn, direct');

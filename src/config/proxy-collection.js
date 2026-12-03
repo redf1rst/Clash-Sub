@@ -12,14 +12,16 @@ async function generateProxyCollectionConfig(collectionId, env, target, part, tu
 			return new Response('节点集合不存在', { status: 404 });
 		}
 
-		const proxies = collection.proxies;
+		const proxies = [...collection.proxies];
 
 		if (proxies.length === 0) {
 			return new Response('节点集合为空', { status: 400 });
 		}
 
-		// 对节点进行排序 - 使用统一的排序逻辑
-		sortProxiesByRegion(proxies);
+		// 未手动排序时沿用原有地区排序；用户在 UI 手动排序后按自定义顺序输出
+		if (collection.customOrder !== true) {
+			sortProxiesByRegion(proxies);
+		}
 
 		return await assembleCollectionConfig({
 			collectionName: collection.name,

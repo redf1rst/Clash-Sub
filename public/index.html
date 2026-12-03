@@ -379,8 +379,17 @@
 		.sub-expire-pill.is-expired .sub-expire-tag { color: var(--danger); }
 		.collection-proxy-checkbox, .collection-subscription-checkbox { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--pine); cursor: pointer; }
 		.checkbox-wrapper { display: none; }
-		#collectionProxyList .list-item, #collectionSubList .list-item { grid-template-columns: 1.25rem minmax(0, 1fr); }
-		#collectionProxyList .list-item > .node-delete-btn, #collectionSubList .list-item > .item-actions { grid-column: 2; justify-self: start; }
+		#collectionProxyList .list-item { grid-template-columns: 1.25rem minmax(0, 1fr); cursor: grab; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+		#collectionProxyList .list-item:active { cursor: grabbing; }
+		#collectionProxyList .list-item.dragging { opacity: .45; border-style: dashed; border-color: var(--pine); }
+		#collectionProxyList .list-item.drag-over-top { box-shadow: inset 0 3px 0 var(--pine); }
+		#collectionProxyList .list-item.drag-over-bottom { box-shadow: inset 0 -3px 0 var(--pine); }
+		#collectionSubList .list-item { grid-template-columns: 1.25rem minmax(0, 1fr); }
+		#collectionProxyList .list-item > .proxy-row-actions, #collectionSubList .list-item > .item-actions { grid-column: 2; justify-self: start; }
+		.proxy-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+		.proxy-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--sage); color: var(--muted); font-size: .95rem; letter-spacing: -.08em; cursor: grab; user-select: none; }
+		.proxy-drag-handle:hover { color: var(--pine); border-color: var(--pine); }
+		.proxy-sort-btn { min-width: 36px; min-height: 36px; padding: 0 .45rem; font-size: .85rem; }
 
 		@media (min-width: 45rem) {
 			.tabs { width: fit-content; }
@@ -388,7 +397,7 @@
 			.list-item { grid-template-columns: minmax(0, 1fr) auto; }
 			.item-actions { justify-content: flex-end; }
 			#collectionProxyList .list-item, #collectionSubList .list-item { grid-template-columns: 1.25rem minmax(0, 1fr) auto; }
-			#collectionProxyList .list-item > .node-delete-btn, #collectionSubList .list-item > .item-actions { grid-column: 3; }
+			#collectionProxyList .list-item > .proxy-row-actions, #collectionSubList .list-item > .item-actions { grid-column: 3; justify-self: end; }
 		}
 		@media (max-width: 34rem) {
 			.header { gap: .75rem; }
@@ -555,6 +564,7 @@
 				<div class="action-bar">
 					<div class="action-buttons">
 						<button type="button" class="btn primary" id="addCollectionProxyBtn" onclick="addProxyToCurrentCollection()">添加节点</button>
+						<button type="button" class="btn" id="sortCollectionProxiesByRegionBtn" onclick="sortCollectionProxiesByRegion()">按国家排序</button>
 						<button class="btn" onclick="selectAllCollectionProxies()"
 							id="selectAllCollectionProxiesBtn">全选</button>
 						<button class="btn" onclick="copySelectedCollectionProxies()"
@@ -1378,7 +1388,7 @@
 					firstNewlyAddedIndex = i;
 				}
 
-				html += '<div class="list-item' + highlightClass + '" data-index="' + i + '">';
+				html += '<div class="list-item' + highlightClass + '" data-index="' + i + '" draggable="true">';
 				// 桌面端复选框
 				html += '<input type="checkbox" aria-label="选择第 ' + (i + 1) + ' 个节点" class="collection-proxy-checkbox desktop-checkbox" data-index="' + i + '" onchange="syncCheckboxState(' + i + ', \'proxy\', event)">';
 				// 移动端复选框容器
@@ -1393,11 +1403,17 @@
 				html += '<div class="item-details">' + escapeHtmlText(proxy.type) + ' | ';
 				html += '<span class="server-text">' + escapeHtmlText(proxy.server) + '</span>:' + escapeHtmlText(proxy.port) + '</div>';
 				html += '</div>';
-				// 删除按钮
+				// 排序与删除操作
+				html += '<div class="proxy-row-actions">';
+				html += '<span class="proxy-drag-handle" title="拖拽调整顺序" aria-hidden="true">⋮⋮</span>';
+				html += '<button type="button" class="btn small proxy-sort-btn" onclick="moveCollectionProxy(' + i + ', ' + (i - 1) + ')" aria-label="上移节点" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>';
+				html += '<button type="button" class="btn small proxy-sort-btn" onclick="moveCollectionProxy(' + i + ', ' + (i + 1) + ')" aria-label="下移节点" title="下移"' + (i === proxies.length - 1 ? ' disabled' : '') + '>↓</button>';
 				html += '<button class="btn danger node-delete-btn" onclick="deleteSingleCollectionProxy(' + i + ')">删除</button>';
+				html += '</div>';
 				html += '</div>';
 			}
 			listEl.innerHTML = html;
+			bindCollectionProxyDragSort(listEl);
 			updateCollectionProxySelectionUI();
 
 			// 如果有新添加的节点，滚动到第一个新节点
@@ -1417,6 +1433,153 @@
 					// 重新渲染以移除高亮样式
 					renderCollectionProxies();
 				}, 15000);
+			}
+		}
+
+		// ========== 集合节点排序（拖拽 + 上下移动 + 按国家重排） ==========
+		let draggingProxyIndex = -1;
+
+		function bindCollectionProxyDragSort(listEl) {
+			const items = listEl.querySelectorAll('.list-item[draggable="true"]');
+			const clearDragIndicators = () => {
+				items.forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+			};
+
+			items.forEach(item => {
+				item.addEventListener('dragstart', e => {
+					// 输入框内编辑重命名时不触发整行拖拽
+					if (e.target && e.target.closest('input, button, textarea, select')) {
+						e.preventDefault();
+						return;
+					}
+					draggingProxyIndex = Number(item.dataset.index);
+					item.classList.add('dragging');
+					if (e.dataTransfer) {
+						e.dataTransfer.effectAllowed = 'move';
+						e.dataTransfer.setData('text/plain', String(draggingProxyIndex));
+					}
+				});
+
+				item.addEventListener('dragover', e => {
+					if (draggingProxyIndex < 0) return;
+					e.preventDefault();
+					const targetIndex = Number(item.dataset.index);
+					items.forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+					if (targetIndex === draggingProxyIndex) return;
+					const rect = item.getBoundingClientRect();
+					const placeBefore = e.clientY < rect.top + rect.height / 2;
+					item.classList.add(placeBefore ? 'drag-over-top' : 'drag-over-bottom');
+				});
+
+				item.addEventListener('dragleave', () => {
+					item.classList.remove('drag-over-top', 'drag-over-bottom');
+				});
+
+				item.addEventListener('drop', async e => {
+					e.preventDefault();
+					const fromIndex = draggingProxyIndex;
+					const rawTargetIndex = Number(item.dataset.index);
+					const rect = item.getBoundingClientRect();
+					const placeBefore = e.clientY < rect.top + rect.height / 2;
+					draggingProxyIndex = -1;
+					clearDragIndicators();
+					if (fromIndex < 0 || rawTargetIndex < 0 || fromIndex === rawTargetIndex) return;
+					let toIndex = placeBefore ? rawTargetIndex : rawTargetIndex + 1;
+					if (fromIndex < toIndex) toIndex -= 1;
+					if (fromIndex !== toIndex) {
+						await moveCollectionProxy(fromIndex, toIndex);
+					}
+				});
+
+				item.addEventListener('dragend', () => {
+					draggingProxyIndex = -1;
+					clearDragIndicators();
+				});
+			});
+		}
+
+		async function moveCollectionProxy(fromIndex, toIndex) {
+			const collectionId = currentManagingCollection?.id;
+			if (collectionId == null || !currentManagingCollection) return;
+			const proxies = currentManagingCollection.proxies;
+			if (fromIndex < 0 || toIndex < 0 || fromIndex >= proxies.length || toIndex >= proxies.length || fromIndex === toIndex) return;
+
+			// 乐观更新本地列表，避免拖拽/点击闪烁
+			const [moved] = proxies.splice(fromIndex, 1);
+			proxies.splice(toIndex, 0, moved);
+			currentManagingCollection.customOrder = true;
+			renderCollectionProxies();
+
+			try {
+				const response = await fetch('/api/proxy-collections', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						action: 'reorderProxies',
+						collectionId,
+						data: { collectionId, fromIndex, toIndex }
+					})
+				});
+				const result = await response.json();
+				if (result.error) {
+					showCollectionMessage(result.error, 'error');
+					await loadProxyCollections();
+					if (currentManagingCollection?.id === collectionId) {
+						currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
+						renderCollectionProxies();
+					}
+					return;
+				}
+				addCollectionOutput(`已调整节点顺序: "${moved.name}" → 第 ${toIndex + 1} 位`, 'info');
+				await loadProxyCollections();
+				if (currentManagingCollection?.id === collectionId) {
+					currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
+					renderCollectionProxies();
+				}
+			} catch (error) {
+				showCollectionMessage('调整节点顺序失败', 'error');
+				await loadProxyCollections();
+				if (currentManagingCollection?.id === collectionId) {
+					currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
+					renderCollectionProxies();
+				}
+			}
+		}
+
+		async function sortCollectionProxiesByRegion() {
+			const collectionId = currentManagingCollection?.id;
+			if (collectionId == null || !currentManagingCollection) return;
+			if (!currentManagingCollection.proxies.length) {
+				showCollectionMessage('当前集合暂无节点可排序', 'warning');
+				return;
+			}
+			const btn = document.getElementById('sortCollectionProxiesByRegionBtn');
+			setButtonBusy(btn, true, '排序中…');
+			try {
+				const response = await fetch('/api/proxy-collections', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						action: 'reorderProxies',
+						collectionId,
+						data: { collectionId, mode: 'region' }
+					})
+				});
+				const result = await response.json();
+				if (result.error) {
+					showCollectionMessage(result.error, 'error');
+					return;
+				}
+				showCollectionMessage('已恢复按地区默认排序', 'success');
+				await loadProxyCollections();
+				if (currentManagingCollection?.id === collectionId) {
+					currentManagingCollection = proxyCollections.find(c => c.id === collectionId) || currentManagingCollection;
+					renderCollectionProxies();
+				}
+			} catch (error) {
+				showCollectionMessage('节点排序失败', 'error');
+			} finally {
+				setButtonBusy(btn, false, '按国家排序');
 			}
 		}
 

@@ -109,6 +109,15 @@ export function buildRuleProviders() {
 			"url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs",
 			"path": "./ruleset/microsoft_domain.mrs"
 		},
+		"oracle_domain": {
+			"type": "http",
+			"interval": 86400,
+			"behavior": "domain",
+			"format": "mrs",
+			"proxy": "♻️ 自动选择",
+			"url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/oracle.mrs",
+			"path": "./ruleset/oracle_domain.mrs"
+		},
 		"apple_cn_domain": {
 			"type": "http",
 			"interval": 86400,

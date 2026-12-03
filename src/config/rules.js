@@ -33,6 +33,7 @@ export function buildRules(defaultProxy = '🚀 默认代理') {
 		`DOMAIN-SUFFIX,github.blog,${defaultProxy}`,
 		`DOMAIN-SUFFIX,githubstatus.com,${defaultProxy}`,
 		"RULE-SET,microsoft_domain,微软服务",
+		"RULE-SET,oracle_domain,Oracle服务",
 		"RULE-SET,apple_cn_domain,苹果服务",
 		`RULE-SET,gfw_domain,${defaultProxy}`,
 		`RULE-SET,geolocation-!cn,${defaultProxy}`,

@@ -105,8 +105,10 @@ async function addProxyToCollection(collectionId, proxyUrls, region = 'auto', en
 			successCount++;
 		}
 
-		// 排序节点 - 使用统一的排序逻辑
-		sortProxiesByRegion(collection.proxies);
+		// 未手动调整顺序时沿用原有地区排序规则；手动排序后不覆盖用户自定义顺序
+		if (collection.customOrder !== true) {
+			sortProxiesByRegion(collection.proxies);
+		}
 
 		await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
 
@@ -358,8 +360,10 @@ async function addJSONProxiesToCollection(collectionId, proxiesToAdd, region, en
 			successCount++;
 		}
 
-		// 排序节点 - 使用统一的排序逻辑
-		sortProxiesByRegion(collection.proxies);
+		// 未手动调整顺序时沿用原有地区排序规则；手动排序后不覆盖用户自定义顺序
+		if (collection.customOrder !== true) {
+			sortProxiesByRegion(collection.proxies);
+		}
 
 		await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
 
@@ -486,7 +490,10 @@ async function importProxyFileToCollection(collectionId, payload, env) {
 			successCount++;
 		}
 
-		sortProxiesByRegion(collection.proxies);
+		// 未手动调整顺序时沿用原有地区排序规则；手动排序后不覆盖用户自定义顺序
+		if (collection.customOrder !== true) {
+			sortProxiesByRegion(collection.proxies);
+		}
 		await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
 
 		return new Response(JSON.stringify({

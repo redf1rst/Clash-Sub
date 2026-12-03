@@ -46,7 +46,7 @@ export function expectAuthorizedRules(expect, config, defaultProxy) {
   expect(config.rules).not.toContain('IP-CIDR6,::/0,DIRECT,no-resolve');
   expect(config.rules.some(rule => rule.startsWith('IP-CIDR6,::/0,'))).toBe(false);
   // Private rules lead; DeepSeek sits after idcflare.com; Google rules sit between advertising_ads and ai.
-  expect(config.rules).toHaveLength(43);
+  expect(config.rules).toHaveLength(44);
   expect(config.rules.slice(0, 3)).toEqual([
     'RULE-SET,private_domain,DIRECT',
     'RULE-SET,private_ip,DIRECT,no-resolve',
@@ -83,7 +83,7 @@ export function expectAuthorizedRules(expect, config, defaultProxy) {
   expect(config.rules).not.toContain('DOMAIN,services.googleapi.cn,Google');
   expect(config.rules).toContain('IP-CIDR,17.0.0.0/8,苹果服务,no-resolve');
   expect(config.rules).toContain('RULE-SET,advertising_ads,REJECT');
-  for (const [provider, policy] of [['ai', 'AI服务'], ['netflix_domain', 'Netflix'], ['tiktok_domain', 'TikTok'], ['spotify_domain', 'Spotify'], ['paypal_domain', 'PayPal']]) {
+  for (const [provider, policy] of [['ai', 'AI服务'], ['netflix_domain', 'Netflix'], ['tiktok_domain', 'TikTok'], ['spotify_domain', 'Spotify'], ['paypal_domain', 'PayPal'], ['oracle_domain', 'Oracle服务']]) {
     expect(config.rules).toContain(`RULE-SET,${provider},${policy}`);
   }
   for (const obsolete of ['CNcidr', 'China', 'ChinaMedia']) {

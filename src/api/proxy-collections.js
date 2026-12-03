@@ -1,4 +1,4 @@
-import { batchDeleteProxiesFromCollection, clearProxiesFromCollection, createProxyCollection, deleteProxyCollection, deleteProxyFromCollection, getProxyCollections, renameProxyCollection, updateProxyNameInCollection, updateProxyServerInCollection } from '../collections/proxies.js';
+import { batchDeleteProxiesFromCollection, clearProxiesFromCollection, createProxyCollection, deleteProxyCollection, deleteProxyFromCollection, getProxyCollections, renameProxyCollection, reorderProxiesInCollection, updateProxyNameInCollection, updateProxyServerInCollection } from '../collections/proxies.js';
 import { addJSONProxiesToCollection, addMixedProxiesToCollection, addProxyToCollection, importProxyFileToCollection } from '../collections/proxy-import.js';
 
 // 处理节点集合API
@@ -42,6 +42,8 @@ async function handleProxyCollectionsAPI(request, env) {
 				return await updateProxyNameInCollection(data.collectionId, data.index, data.newName, env);
 			case 'updateProxyServer':
 				return await updateProxyServerInCollection(data.collectionId, data.index, data.newServer, env);
+			case 'reorderProxies':
+				return await reorderProxiesInCollection(collectionId || data?.collectionId, data || requestData, env);
 			default:
 				return new Response('Invalid action', { status: 400 });
 		}

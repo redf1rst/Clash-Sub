@@ -112,6 +112,13 @@
       "type": "select",
       "proxies": [
         "🚀 默认代理",
+        "♻️ 自动选择",
+        "♻️ 美国自动",
+        "♻️ 香港自动",
+        "♻️ 日本自动",
+        "♻️ 新加坡自动",
+        "♻️ 台湾自动",
+        "♻️ 韩国自动",
         "🇺🇲 美国节点",
         "🇯🇵 日本节点",
         "🇸🇬 新加坡节点",
@@ -119,11 +126,6 @@
         "🇭🇰 香港节点",
         "🇰🇷 韩国节点",
         "🌐 全部节点",
-        "♻️ 美国自动",
-        "♻️ 日本自动",
-        "♻️ 新加坡自动",
-        "♻️ 台湾自动",
-        "♻️ 韩国自动",
         "DIRECT"
       ]
     },
@@ -133,6 +135,13 @@
       "type": "select",
       "proxies": [
         "🚀 默认代理",
+        "♻️ 自动选择",
+        "♻️ 美国自动",
+        "♻️ 香港自动",
+        "♻️ 日本自动",
+        "♻️ 新加坡自动",
+        "♻️ 台湾自动",
+        "♻️ 韩国自动",
         "🇺🇲 美国节点",
         "🇯🇵 日本节点",
         "🇸🇬 新加坡节点",
@@ -140,11 +149,6 @@
         "🇭🇰 香港节点",
         "🇰🇷 韩国节点",
         "🌐 全部节点",
-        "♻️ 美国自动",
-        "♻️ 日本自动",
-        "♻️ 新加坡自动",
-        "♻️ 台湾自动",
-        "♻️ 韩国自动",
         "DIRECT"
       ]
     },
@@ -157,10 +161,34 @@
       ]
     },
     {
+      "name": "Oracle服务",
+      "type": "select",
+      "proxies": [
+        "DIRECT",
+        "🚀 默认代理",
+        "♻️ 自动选择",
+        "♻️ 美国自动",
+        "♻️ 香港自动",
+        "♻️ 日本自动",
+        "♻️ 新加坡自动",
+        "♻️ 台湾自动",
+        "♻️ 韩国自动",
+        "🇺🇲 美国节点",
+        "🇯🇵 日本节点",
+        "🇸🇬 新加坡节点",
+        "🇨🇳 台湾节点",
+        "🇭🇰 香港节点",
+        "🇰🇷 韩国节点",
+        "🌐 全部节点"
+      ]
+    },
+    {
       "name": "AI服务",
       "type": "select",
       "proxies": [
+        "♻️ 自动选择",
         "♻️ 美国自动",
+        "♻️ 香港自动",
         "♻️ 日本自动",
         "♻️ 新加坡自动",
         "♻️ 台湾自动",
@@ -183,7 +211,13 @@
       "proxies": [
         "DIRECT",
         "🚀 默认代理",
-        "AI服务",
+        "♻️ 自动选择",
+        "♻️ 美国自动",
+        "♻️ 香港自动",
+        "♻️ 日本自动",
+        "♻️ 新加坡自动",
+        "♻️ 台湾自动",
+        "♻️ 韩国自动",
         "🇺🇲 美国节点",
         "🇯🇵 日本节点",
         "🇸🇬 新加坡节点",
@@ -200,6 +234,13 @@
       "proxies": [
         "DIRECT",
         "🚀 默认代理",
+        "♻️ 自动选择",
+        "♻️ 美国自动",
+        "♻️ 香港自动",
+        "♻️ 日本自动",
+        "♻️ 新加坡自动",
+        "♻️ 台湾自动",
+        "♻️ 韩国自动",
         "🇺🇲 美国节点",
         "🇯🇵 日本节点",
         "🇸🇬 新加坡节点",
@@ -213,6 +254,8 @@
       "name": "Netflix",
       "type": "select",
       "proxies": [
+        "🚀 默认代理",
+        "♻️ 自动选择",
         "♻️ 新加坡自动",
         "♻️ 台湾自动",
         "♻️ 日本自动",
@@ -225,7 +268,6 @@
         "🇺🇲 美国节点",
         "🇭🇰 香港节点",
         "🇰🇷 韩国节点",
-        "🚀 默认代理",
         "🌐 全部节点"
       ],
       "icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Netflix.png"
@@ -234,6 +276,8 @@
       "name": "TikTok",
       "type": "select",
       "proxies": [
+        "🚀 默认代理",
+        "♻️ 自动选择",
         "♻️ 日本自动",
         "♻️ 新加坡自动",
         "♻️ 台湾自动",
@@ -244,7 +288,6 @@
         "🇨🇳 台湾节点",
         "🇺🇲 美国节点",
         "🇰🇷 韩国节点",
-        "🚀 默认代理",
         "🌐 全部节点"
       ],
       "icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/TikTok.png"
@@ -254,6 +297,7 @@
       "type": "select",
       "proxies": [
         "🚀 默认代理",
+        "♻️ 自动选择",
         "♻️ 新加坡自动",
         "♻️ 日本自动",
         "♻️ 美国自动",
@@ -508,6 +552,15 @@
       "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs",
       "path": "./ruleset/microsoft_domain.mrs"
     },
+    "oracle_domain": {
+      "type": "http",
+      "interval": 86400,
+      "behavior": "domain",
+      "format": "mrs",
+      "proxy": "♻️ 自动选择",
+      "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/oracle.mrs",
+      "path": "./ruleset/oracle_domain.mrs"
+    },
     "apple_cn_domain": {
       "type": "http",
       "interval": 86400,
@@ -614,6 +667,7 @@
     "DOMAIN-SUFFIX,github.blog,🚀 默认代理",
     "DOMAIN-SUFFIX,githubstatus.com,🚀 默认代理",
     "RULE-SET,microsoft_domain,微软服务",
+    "RULE-SET,oracle_domain,Oracle服务",
     "RULE-SET,apple_cn_domain,苹果服务",
     "RULE-SET,gfw_domain,🚀 默认代理",
     "RULE-SET,geolocation-!cn,🚀 默认代理",

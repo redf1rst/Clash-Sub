@@ -1,4 +1,5 @@
 import { formatServerAddress } from '../utils/address.js';
+import { sortProxiesByRegion } from '../utils/regions.js';
 
 // 获取所有节点集合
 async function getProxyCollections(env) {
@@ -335,4 +336,94 @@ async function updateProxyServerInCollection(collectionId, index, newServer, env
 	}
 }
 
-export { batchDeleteProxiesFromCollection, clearProxiesFromCollection, createProxyCollection, deleteProxyCollection, deleteProxyFromCollection, getProxyCollections, renameProxyCollection, updateProxyNameInCollection, updateProxyServerInCollection };
+// 重新排序节点集合中的节点（支持拖拽换位、上移/下移或按地区一键排序）
+async function reorderProxiesInCollection(collectionId, payload, env) {
+	try {
+		const collections = await getProxyCollections(env);
+		const collection = collections.find(c => c.id === collectionId);
+
+		if (!collection) {
+			return new Response(JSON.stringify({ error: '节点集合不存在' }), {
+				status: 404,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		const mode = payload?.mode;
+		if (mode === 'region') {
+			sortProxiesByRegion(collection.proxies);
+			delete collection.customOrder;
+			await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
+			return new Response(JSON.stringify({
+				success: true,
+				message: '已按国家优先级重新排序',
+				proxies: collection.proxies
+			}), {
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		if (Array.isArray(payload?.order)) {
+			const order = payload.order;
+			const len = collection.proxies.length;
+			if (order.length !== len) {
+				return new Response(JSON.stringify({ error: '排序索引长度不匹配' }), {
+					status: 400,
+					headers: { 'Content-Type': 'application/json' }
+				});
+			}
+			const seen = new Set();
+			for (const idx of order) {
+				if (!Number.isInteger(idx) || idx < 0 || idx >= len || seen.has(idx)) {
+					return new Response(JSON.stringify({ error: '无效的排序索引' }), {
+						status: 400,
+						headers: { 'Content-Type': 'application/json' }
+					});
+				}
+				seen.add(idx);
+			}
+			collection.proxies = order.map(idx => collection.proxies[idx]);
+			collection.customOrder = true;
+			await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
+			return new Response(JSON.stringify({
+				success: true,
+				message: '节点顺序已更新',
+				proxies: collection.proxies
+			}), {
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		const fromIndex = Number(payload?.fromIndex);
+		const toIndex = Number(payload?.toIndex);
+		const len = collection.proxies.length;
+		if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex) || fromIndex < 0 || fromIndex >= len || toIndex < 0 || toIndex >= len) {
+			return new Response(JSON.stringify({ error: '无效的节点索引' }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
+		if (fromIndex !== toIndex) {
+			const [moved] = collection.proxies.splice(fromIndex, 1);
+			collection.proxies.splice(toIndex, 0, moved);
+		}
+		collection.customOrder = true;
+		await env.CLASH_KV?.put('proxy_collections', JSON.stringify(collections));
+
+		return new Response(JSON.stringify({
+			success: true,
+			message: '节点顺序已更新',
+			proxies: collection.proxies
+		}), {
+			headers: { 'Content-Type': 'application/json' }
+		});
+	} catch (error) {
+		return new Response(JSON.stringify({ error: '节点排序失败' }), {
+			status: 500,
+			headers: { 'Content-Type': 'application/json' }
+		});
+	}
+}
+
+export { batchDeleteProxiesFromCollection, clearProxiesFromCollection, createProxyCollection, deleteProxyCollection, deleteProxyFromCollection, getProxyCollections, renameProxyCollection, reorderProxiesInCollection, updateProxyNameInCollection, updateProxyServerInCollection };

@@ -34,6 +34,13 @@ export function buildSubscriptionGroups() {
 			"type": "select",
 			"proxies": [
 				"🚀 默认代理",
+				"♻️ 自动选择",
+				"♻️ 美国自动",
+				"♻️ 香港自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
 				"🇺🇲 美国节点",
 				"🇯🇵 日本节点",
 				"🇸🇬 新加坡节点",
@@ -41,11 +48,6 @@ export function buildSubscriptionGroups() {
 				"🇭🇰 香港节点",
 				"🇰🇷 韩国节点",
 				"🌐 全部节点",
-				"♻️ 美国自动",
-				"♻️ 日本自动",
-				"♻️ 新加坡自动",
-				"♻️ 台湾自动",
-				"♻️ 韩国自动",
 				"DIRECT"
 			]
 		},
@@ -55,6 +57,13 @@ export function buildSubscriptionGroups() {
 			"type": "select",
 			"proxies": [
 				"🚀 默认代理",
+				"♻️ 自动选择",
+				"♻️ 美国自动",
+				"♻️ 香港自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
 				"🇺🇲 美国节点",
 				"🇯🇵 日本节点",
 				"🇸🇬 新加坡节点",
@@ -62,11 +71,6 @@ export function buildSubscriptionGroups() {
 				"🇭🇰 香港节点",
 				"🇰🇷 韩国节点",
 				"🌐 全部节点",
-				"♻️ 美国自动",
-				"♻️ 日本自动",
-				"♻️ 新加坡自动",
-				"♻️ 台湾自动",
-				"♻️ 韩国自动",
 				"DIRECT"
 			]
 		},
@@ -76,10 +80,34 @@ export function buildSubscriptionGroups() {
 			"proxies": ["DIRECT", "🚀 默认代理"]
 		},
 		{
+			"name": "Oracle服务",
+			"type": "select",
+			"proxies": [
+				"DIRECT",
+				"🚀 默认代理",
+				"♻️ 自动选择",
+				"♻️ 美国自动",
+				"♻️ 香港自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
+				"🇺🇲 美国节点",
+				"🇯🇵 日本节点",
+				"🇸🇬 新加坡节点",
+				"🇨🇳 台湾节点",
+				"🇭🇰 香港节点",
+				"🇰🇷 韩国节点",
+				"🌐 全部节点"
+			]
+		},
+		{
 			"name": "AI服务",
 			"type": "select",
 			"proxies": [
+				"♻️ 自动选择",
 				"♻️ 美国自动",
+				"♻️ 香港自动",
 				"♻️ 日本自动",
 				"♻️ 新加坡自动",
 				"♻️ 台湾自动",
@@ -102,7 +130,13 @@ export function buildSubscriptionGroups() {
 			"proxies": [
 				"DIRECT",
 				"🚀 默认代理",
-				"AI服务",
+				"♻️ 自动选择",
+				"♻️ 美国自动",
+				"♻️ 香港自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
 				"🇺🇲 美国节点",
 				"🇯🇵 日本节点",
 				"🇸🇬 新加坡节点",
@@ -119,6 +153,13 @@ export function buildSubscriptionGroups() {
 			"proxies": [
 				"DIRECT",
 				"🚀 默认代理",
+				"♻️ 自动选择",
+				"♻️ 美国自动",
+				"♻️ 香港自动",
+				"♻️ 日本自动",
+				"♻️ 新加坡自动",
+				"♻️ 台湾自动",
+				"♻️ 韩国自动",
 				"🇺🇲 美国节点",
 				"🇯🇵 日本节点",
 				"🇸🇬 新加坡节点",
@@ -132,6 +173,8 @@ export function buildSubscriptionGroups() {
 			"name": "Netflix",
 			"type": "select",
 			"proxies": [
+				"🚀 默认代理",
+				"♻️ 自动选择",
 				"♻️ 新加坡自动",
 				"♻️ 台湾自动",
 				"♻️ 日本自动",
@@ -144,7 +187,6 @@ export function buildSubscriptionGroups() {
 				"🇺🇲 美国节点",
 				"🇭🇰 香港节点",
 				"🇰🇷 韩国节点",
-				"🚀 默认代理",
 				"🌐 全部节点"
 			],
 			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Netflix.png"
@@ -153,6 +195,8 @@ export function buildSubscriptionGroups() {
 			"name": "TikTok",
 			"type": "select",
 			"proxies": [
+				"🚀 默认代理",
+				"♻️ 自动选择",
 				"♻️ 日本自动",
 				"♻️ 新加坡自动",
 				"♻️ 台湾自动",
@@ -163,7 +207,6 @@ export function buildSubscriptionGroups() {
 				"🇨🇳 台湾节点",
 				"🇺🇲 美国节点",
 				"🇰🇷 韩国节点",
-				"🚀 默认代理",
 				"🌐 全部节点"
 			],
 			"icon": "https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/TikTok.png"
@@ -173,6 +216,7 @@ export function buildSubscriptionGroups() {
 			"type": "select",
 			"proxies": [
 				"🚀 默认代理",
+				"♻️ 自动选择",
 				"♻️ 新加坡自动",
 				"♻️ 日本自动",
 				"♻️ 美国自动",

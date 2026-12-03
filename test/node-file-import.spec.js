@@ -461,6 +461,57 @@ Missing-Port = ss, us.example.com
 		expect(partialData.diagnostics.some(d => d.includes('Missing-Port') && d.includes('port'))).toBe(true);
 	});
 
+	it('supports reordering proxies manually and restoring region sort while preserving custom order on config export', async () => {
+		const importRes = await appRouter.fetch(new Request('http://example.com/api/proxy-collections', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				action: 'importFile',
+				collectionId,
+				data: { collectionId, filename: 'surge.conf', content: SAMPLES.surge }
+			})
+		}), env);
+		expect(importRes.status).toBe(200);
+
+		const listBefore = await (await appRouter.fetch(new Request('http://example.com/api/proxy-collections'), env)).json();
+		const namesBefore = listBefore.find(c => c.id === collectionId).proxies.map(p => p.name);
+		expect(namesBefore).toEqual(['US-Surge-VMess', 'JP-Surge-Hy2', 'SG-Surge-WG', 'HK-Surge-SS']);
+
+		// 将末尾的 HK-Surge-SS 拖拽移动到第 1 位（index 3 -> 0）
+		const moveRes = await appRouter.fetch(new Request('http://example.com/api/proxy-collections', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				action: 'reorderProxies',
+				collectionId,
+				data: { collectionId, fromIndex: 3, toIndex: 0 }
+			})
+		}), env);
+		expect(moveRes.status).toBe(200);
+		const movedData = await moveRes.json();
+		expect(movedData.proxies.map(p => p.name)).toEqual(['HK-Surge-SS', 'US-Surge-VMess', 'JP-Surge-Hy2', 'SG-Surge-WG']);
+
+		// 导出配置时尊重手动排序结果
+		const cfgRes = await appRouter.fetch(new Request(`http://example.com/clash/proxies/${collectionId}`), env);
+		expect(cfgRes.status).toBe(200);
+		const cfgText = await cfgRes.text();
+		expect(cfgText.indexOf('HK-Surge-SS')).toBeLessThan(cfgText.indexOf('US-Surge-VMess'));
+
+		// 恢复默认按国家排序
+		const resetSortRes = await appRouter.fetch(new Request('http://example.com/api/proxy-collections', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				action: 'reorderProxies',
+				collectionId,
+				data: { collectionId, mode: 'region' }
+			})
+		}), env);
+		expect(resetSortRes.status).toBe(200);
+		const resetData = await resetSortRes.json();
+		expect(resetData.proxies.map(p => p.name)).toEqual(['US-Surge-VMess', 'JP-Surge-Hy2', 'SG-Surge-WG', 'HK-Surge-SS']);
+	});
+
 	it('returns 400 when uploaded file has no valid proxies', async () => {
 		const res = await appRouter.fetch(new Request('http://example.com/api/proxy-collections', {
 			method: 'POST',

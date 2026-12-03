@@ -17,6 +17,7 @@ const SURGE_RULE_SETS = {
 	spotify_domain: [{ list: 'Spotify' }],
 	paypal_domain: [{ list: 'PayPal' }],
 	microsoft_domain: [{ list: 'Microsoft' }],
+	oracle_domain: [{ list: 'Oracle' }],
 	apple_cn_domain: [{ list: 'Apple' }],
 	gfw_domain: [{ list: 'Global' }],
 	'geolocation-!cn': [{ list: 'Global' }],
